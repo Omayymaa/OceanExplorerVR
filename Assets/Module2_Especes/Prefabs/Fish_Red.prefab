@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2927648656035035661}
   - component: {fileID: 2876578765911521413}
   - component: {fileID: 3728080506345725993}
+  - component: {fileID: 7391110270749788737}
   m_Layer: 0
   m_Name: Fish_Red
   m_TagString: Fish
@@ -88,6 +89,23 @@ MonoBehaviour:
   taille: 15
   protege: 0
   description: 
+--- !u!114 &7391110270749788737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3940509100510069911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad734d4de19b36540a53e231fb90f49c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_FishIdentity
+  species: {fileID: 11400000, guid: 30ce0c626d7228045ac95ae71e5e850b, type: 2}
+  juvenileChance: 0.3
+  stage: 0
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1001 &5228666360614823006
 PrefabInstance:
   m_ObjectHideFlags: 0

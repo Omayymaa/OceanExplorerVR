@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2418794338893201418}
   - component: {fileID: 1897934254437876117}
   - component: {fileID: 8510083753100624621}
+  - component: {fileID: 1285995295799698412}
   m_Layer: 0
   m_Name: Fish_Blue
   m_TagString: Fish
@@ -88,10 +89,23 @@ MonoBehaviour:
   turnSpeed: 1.5
   areaMin: {x: 10, y: 15, z: 10}
   areaMax: {x: 90, y: 25, z: 90}
-  arriveDistance: 2
-  maxPitch: 0.35
-  wobbleAngle: 4
-  wobbleFrequency: 1.2
+--- !u!114 &1285995295799698412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3940509100510069911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad734d4de19b36540a53e231fb90f49c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_FishIdentity
+  species: {fileID: 11400000, guid: e65f3f2ffed4c3f48a0baa3f6ca84a14, type: 2}
+  juvenileChance: 0.3
+  stage: 0
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1001 &3788353805228401838
 PrefabInstance:
   m_ObjectHideFlags: 0

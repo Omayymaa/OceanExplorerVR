@@ -86,7 +86,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Common.SpeciesData
   nom: Hippocampe
   taille: 15
-  protege: 0
+  protege: 1
   description: 
 --- !u!1001 &8445332132121462117
 PrefabInstance:

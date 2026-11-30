@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0e9412b7972ff34e851c2a6524b46e5, type: 3}
+  m_Name: Species_Sardine
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_FishSpecies
+  nomCommun: Sardine
+  nomScientifique: Sardina pilchardus
+  famille: 1
+  photo: {fileID: 0}
+  tailleAdulteMinCm: 15
+  tailleAdulteMaxCm: 20
+  poidsAdulteMinKg: 0.03
+  poidsAdulteMaxKg: 0.08
+  tailleJuvenileMinCm: 5
+  tailleJuvenileMaxCm: 11
+  poidsJuvenileMinKg: 0.005
+  poidsJuvenileMaxKg: 0.02
+  habitat: Pleine eau
+  regime: Plancton
+  profondeur: 10 - 100 m
+  protege: 0
+  tailleMinPecheCm: 11
+  description: 

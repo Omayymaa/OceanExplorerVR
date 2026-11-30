@@ -12,16 +12,16 @@ namespace OceanExplorer.Module2
     {
         public string id;                  // Nom de l'étape (ex : "welcome", "herbier")
         public AudioClip clip;             // Voix du guide (facultative)
-        [TextArea] public string subtitle; // Texte affiché à l'écran
+        [TextArea] public string subtitle; // Texte affiché (sur la tablette)
     }
 
-    // Audio guide : joue une voix et affiche son sous-titre. Touche G : couper / réactiver.
+    // Audio guide : joue une voix et affiche son sous-titre sur la tablette. Touche G : couper / réactiver.
     public class M2_AudioGuide : MonoBehaviour
     {
         public static M2_AudioGuide Instance;   // Accès facile depuis les autres scripts
 
         public GuideStep[] steps;               // Toutes les étapes du guide
-        public TMP_Text subtitleText;           // Texte des sous-titres (Canvas)
+        public TMP_Text subtitleText;           // Ancien texte flottant (utilisé seulement s'il n'y a pas de tablette)
         [Range(0f, 1f)] public float volume = 1f;
         public bool playWelcomeOnStart = true;  // Joue "welcome" au lancement
 
@@ -70,11 +70,19 @@ namespace OceanExplorer.Module2
                     source.volume = volume;
                     source.Play();
                 }
-                if (subtitleText != null)
+
+                // Durée d'affichage = durée de l'audio, sinon estimation selon la longueur du texte
+                string text = s.subtitle ?? "";
+                float t = s.clip != null ? s.clip.length : 3f + text.Length * 0.05f;
+
+                if (M2_Tablet.Instance != null)
                 {
-                    subtitleText.text = s.subtitle;
-                    // Durée d'affichage = durée de l'audio, sinon estimation selon la longueur du texte
-                    float t = s.clip != null ? s.clip.length : 3f + s.subtitle.Length * 0.05f;
+                    // Le sous-titre s'affiche sur la tablette (plus de texte flottant)
+                    M2_Tablet.Instance.ShowGuide(text, t + 0.5f);
+                }
+                else if (subtitleText != null)
+                {
+                    subtitleText.text = text;
                     subtitleRoutine = StartCoroutine(HideAfter(t + 0.5f));
                 }
                 return;
@@ -95,6 +103,7 @@ namespace OceanExplorer.Module2
             if (source != null) source.Stop();
             if (subtitleRoutine != null) StopCoroutine(subtitleRoutine);
             if (subtitleText != null) subtitleText.text = "";
+            if (M2_Tablet.Instance != null) M2_Tablet.Instance.HideGuideToast();
         }
 
         IEnumerator HideAfter(float seconds)

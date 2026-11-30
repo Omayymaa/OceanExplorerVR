@@ -33,7 +33,7 @@ namespace OceanExplorer.Module2
         public string[] catchableTags = { "Fish", "Crab" };
 
         [Header("Interface")]
-        public TMP_Text messageText;       // Message de tir (Pêché, Raté...)
+        public TMP_Text messageText;       // Message de tir (Pêché, Raté...) : remplacé par la tablette
         public TMP_Text caughtText;        // Compteur "Pêchés : N"
         public float messageTime = 2f;     // Durée d'affichage du message (secondes)
 
@@ -305,6 +305,17 @@ namespace OceanExplorer.Module2
             // Tir : gâchette du contrôleur droit (ou clic gauche)
             if (!FirePressed()) return;
 
+            // [TABLETTE] Si le rayon vise l'écran de la tablette : clic sur un bouton, pas de tir
+            if (M2_Tablet.Instance != null && UseController())
+            {
+                var tabletRay = new Ray(aimSource.position, aimSource.forward);
+                if (M2_Tablet.Instance.IsAimedAt(tabletRay))
+                {
+                    M2_Tablet.Instance.ClickAt(tabletRay);   // Appuie sur le bouton visé
+                    return;                                   // Pas de tir
+                }
+            }
+
             // Joue le son de tir
             if (audioSource != null && shotSound != null)
                 audioSource.PlayOneShot(shotSound, volume);
@@ -345,13 +356,23 @@ namespace OceanExplorer.Module2
                         return;
                     }
 
+                    // Règles biologiques : juvénile, trop petit ou protégé selon la fiche espèce
+                    var identity = data.GetComponentInParent<M2_FishIdentity>();
+                    if (identity != null && !identity.IsCatchable)
+                    {
+                        Show("<b>" + data.nom + " : relâché</b>\n<size=70%>" + identity.RefusalReason
+                             + " (" + identity.tailleCm.ToString("0") + " cm)</size>",
+                             protectedColor);
+                        return;   // Le poisson n'est pas pêché
+                    }
+
                     // Capture : l'animal disparaît et le compteur augmente
                     string nom = data.nom;
                     float taille = data.taille;
                     Destroy(data.gameObject);
                     caught++;
                     UpdateCounter();
-                    Show("<b>Pêché : " + nom + "</b>\n<size=70%>Taille : " + taille + " cm - pêche sélective réussie</size>",
+                    Show("<b>Pêché : " + nom + "</b>\n<size=70%>Taille : " + taille.ToString("0") + " cm - pêche sélective réussie</size>",
                          caughtColor);
                     // Guide : message de la première prise (une seule fois)
                     if (M2_AudioGuide.Instance != null) M2_AudioGuide.Instance.PlayOnce("peche");
@@ -361,15 +382,19 @@ namespace OceanExplorer.Module2
             Show("<b>Raté</b>\n<size=70%>Visez le poisson et tirez</size>", missColor);
         }
 
-        // Met à jour le texte du compteur (texte simple : "Pêchés : N")
+        // [TABLETTE] Met à jour le compteur de prises (sur la tablette si elle existe)
         void UpdateCounter()
         {
+            if (M2_Tablet.Instance != null) M2_Tablet.Instance.SetCaught(caught);
             if (caughtText != null) caughtText.text = "Pêchés : " + caught;
         }
 
-        // Affiche un message temporaire, coloré, avec effet de zoom puis fondu
+        // [TABLETTE] Affiche un message : sur la tablette si elle existe, sinon en texte flottant
         void Show(string msg, Color color)
         {
+            // Si la tablette existe, le message s'affiche dessus (plus de texte flottant)
+            if (M2_Tablet.Instance != null) { M2_Tablet.Instance.ShowMessage(msg, color, messageTime); return; }
+
             if (messageText == null) return;
             messageText.text = msg;
             messageColor = color;                    // Couleur selon le résultat

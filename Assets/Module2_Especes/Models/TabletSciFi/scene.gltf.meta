@@ -1,0 +1,100 @@
+fileFormatVersion: 2
+guid: 2a9a16ec8b9cb3c46920c3d3b9d47ce6
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 715df9372183c47e389bb6e19fbc3b52, type: 3}
+  editorImportSettings:
+    generateSecondaryUVSet: 0
+  importSettings:
+    nodeNameMethod: 1
+    animationMethod: 2
+    generateMipMaps: 1
+    texturesReadable: 0
+    defaultMinFilterMode: 9729
+    defaultMagFilterMode: 9729
+    anisotropicFilterLevel: 1
+  instantiationSettings:
+    mask: -1
+    layer: 0
+    skinUpdateWhenOffscreen: 1
+    lightIntensityFactor: 1
+    sceneObjectCreation: 2
+  assetDependencies:
+  - type: 0
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\scene.bin
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\scene.bin
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\bigbutton_baseColor.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\bigbutton_baseColor.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\bigbutton_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\bigbutton_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\bigbutton_normal.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\bigbutton_normal.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\bottom_baseColor.jpeg
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\bottom_baseColor.jpeg
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\bottom_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\bottom_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\bottom_normal.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\bottom_normal.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\screen_baseColor.jpeg
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\screen_baseColor.jpeg
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\screen_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\screen_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\screen_normal.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\screen_normal.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\screws_baseColor.jpeg
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\screws_baseColor.jpeg
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\screws_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\screws_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\screws_normal.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\screws_normal.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\smallbuttons_baseColor.jpeg
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\smallbuttons_baseColor.jpeg
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\smallbuttons_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\smallbuttons_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\smallbuttons_normal.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\smallbuttons_normal.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\material_baseColor.jpeg
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\material_baseColor.jpeg
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\material_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\material_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\material_normal.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\material_normal.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\top2_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\top2_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\top2_normal.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\top2_normal.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\top3_baseColor.jpeg
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\top3_baseColor.jpeg
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\top3_metallicRoughness.png
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\top3_metallicRoughness.png
+  - type: 1
+    originalUri: Assets\Module2_Especes\Models\TabletSciFi\textures\top3_normal.jpeg
+    assetPath: Assets\Module2_Especes\Models\TabletSciFi\textures\top3_normal.jpeg
+  reportItems: []

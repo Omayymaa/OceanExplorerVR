@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 732617717116810252}
   - component: {fileID: 4252949392797002791}
   - component: {fileID: 4342200673553874916}
+  - component: {fileID: 82276722058698573}
   m_Layer: 0
   m_Name: Fish_Green
   m_TagString: Fish
@@ -51,10 +52,6 @@ MonoBehaviour:
   turnSpeed: 1.5
   areaMin: {x: 10, y: 15, z: 10}
   areaMax: {x: 90, y: 25, z: 90}
-  arriveDistance: 2
-  maxPitch: 0.35
-  wobbleAngle: 4
-  wobbleFrequency: 1.2
 --- !u!135 &4252949392797002791
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -92,6 +89,23 @@ MonoBehaviour:
   taille: 25
   protege: 0
   description: 
+--- !u!114 &82276722058698573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3940509100510069911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad734d4de19b36540a53e231fb90f49c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_FishIdentity
+  species: {fileID: 11400000, guid: fe45a0e7f68fb1640a68a83b7c06f6e9, type: 2}
+  juvenileChance: 0.3
+  stage: 0
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1001 &9064231337388996265
 PrefabInstance:
   m_ObjectHideFlags: 0
