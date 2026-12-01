@@ -11,35 +11,29 @@ namespace OceanExplorer.Module2
 
     // Bascule entre le scanner (fiche d'un animal sur la tablette) et le harpon (pêche).
     // Scan d'un animal pêchable (poisson OU crabe) -> harpon automatique. Après la pêche -> scanner.
+    // Pendant un quiz : scanner et harpon sont cachés et bloqués (les gâchettes servent à répondre).
+    // Aucun rayon ni point de visée n'est affiché (seul le rond de la manette reste).
     // À placer sur le même objet que M2_FishGun (Diver).
     public class M2_ToolSwitcher : MonoBehaviour
     {
         [Header("Références")]
         public M2_FishGun fishGun;          // Le harpon (auto-détecté sur le même objet)
         public Transform scanner;           // Le modèle du scanner (objet "Scanner" sous Right Controller)
-        [Tooltip("Facultatif : objet vide au bout du canon du scanner. Sinon, on utilise 'Muzzle Offset'.")]
-        public Transform muzzle;
 
         [Header("Réglages")]
         public ToolMode mode = ToolMode.Scanner;   // Outil au démarrage
         public float scanRange = 20f;              // Portée du scanner (mètres)
-        public float muzzleOffset = 0.25f;         // Distance du faisceau devant le contrôleur (si pas de Muzzle)
 
         [Header("Bascule automatique")]
         public float returnDelay = 1.6f;           // Secondes entre la pêche et le retour au scanner
         public float harpoonTimeout = 20f;         // Retour au scanner si rien n'est pêché pendant ce temps
         public float armDelay = 0.3f;              // Délai avant que le harpon puisse tirer (évite le tir au scan)
 
-        [Header("Faisceau du scanner")]
-        public Color beamColor = new Color(0.3f, 0.9f, 1f);       // Cyan : rien de touché
-        public Color targetColor = new Color(0.4f, 1f, 0.5f);     // Vert : animal visé
-        public float beamWidth = 0.008f;                          // Épaisseur du faisceau (m)
-
         InputAction toggleAction;           // Bouton de bascule manuelle
-        LineRenderer beam;                  // Faisceau du scanner
-        Transform dot;                      // Point lumineux au bout du faisceau
-        Material beamMaterial;              // Matériau unlit partagé
         bool ready;                         // Vrai quand M2_FishGun a démarré
+        bool quizShown;                     // Vrai quand le scanner est caché à cause du quiz
+        float rayCleanTimer;                // Chrono pour re-masquer les rayons XRI
+        Transform leftController;           // Left Controller (pour masquer son rayon)
 
         int lastCaught;                     // Dernier nombre de prises connu
         float returnAt;                     // Moment du retour au scanner après une pêche (0 = aucun)
@@ -51,7 +45,6 @@ namespace OceanExplorer.Module2
             toggleAction = new InputAction("ToggleTool", InputActionType.Button);
             toggleAction.AddBinding("<XRController>{RightHand}/primaryButton");
             toggleAction.AddBinding("<Keyboard>/f");
-            BuildBeam();
         }
 
         void OnEnable() { toggleAction.Enable(); }
@@ -72,46 +65,46 @@ namespace OceanExplorer.Module2
             ApplyMode(false);
         }
 
-        // Crée le faisceau et le point lumineux
-        void BuildBeam()
-        {
-            beamMaterial = new Material(Shader.Find("Sprites/Default"));   // Unlit, fonctionne en URP
-
-            var go = new GameObject("ScannerBeam");
-            go.transform.SetParent(transform, false);
-            beam = go.AddComponent<LineRenderer>();
-            beam.useWorldSpace = true;
-            beam.positionCount = 2;
-            beam.startWidth = beamWidth;
-            beam.endWidth = beamWidth * 0.5f;
-            beam.sharedMaterial = beamMaterial;
-            beam.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            beam.receiveShadows = false;
-            beam.enabled = false;
-
-            var d = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            d.name = "ScannerDot";
-            Destroy(d.GetComponent<Collider>());                           // Le point ne doit pas bloquer le rayon
-            d.transform.SetParent(transform, false);
-            d.transform.localScale = Vector3.one * 0.05f;
-            d.GetComponent<Renderer>().sharedMaterial = beamMaterial;
-            d.SetActive(false);
-            dot = d.transform;
-        }
-
         void Update()
         {
             if (!ready) return;
 
-            // Bascule manuelle (bouton A / touche F)
-            if (toggleAction.WasPressedThisFrame())
+            // Les rayons XRI restent cachés (re-vérifié toutes les secondes)
+            rayCleanTimer += Time.deltaTime;
+            if (rayCleanTimer > 1f) { rayCleanTimer = 0f; HideXriRays(); }
+
+            bool quiz = M2_Quiz.Active;   // Un quiz est affiché : les gâchettes servent à répondre
+
+            // Début ou fin de quiz : on cache le scanner, ou on le remet
+            if (quiz != quizShown)
+            {
+                quizShown = quiz;
+                if (quiz) HideToolsForQuiz();
+                else ApplyMode(false);                 // Fin du quiz : scanner de nouveau visible
+            }
+
+            // Bascule manuelle (bouton A / touche F), impossible pendant un quiz
+            if (toggleAction.WasPressedThisFrame() && !quiz)
                 SetMode(mode == ToolMode.Scanner ? ToolMode.Harpon : ToolMode.Scanner, true);
 
-            // En mode harpon : détecte la pêche (retour au scanner) ou le délai dépassé
-            if (mode == ToolMode.Harpon) UpdateHarpoon();
+            // Mode harpon : détecte la pêche (retour au scanner) ou le délai dépassé
+            if (!quiz && mode == ToolMode.Harpon) UpdateHarpoon();
 
-            // En mode scanner : faisceau + gâchette (le harpon est désactivé)
-            if (mode == ToolMode.Scanner) UpdateScanner();
+            // Mode scanner : la gâchette scanne l'animal visé (rien pendant le quiz)
+            if (!quiz && mode == ToolMode.Scanner && TriggerPressed()) ScanFromController();
+        }
+
+        // Pendant le quiz : mode scanner, mais scanner et harpon cachés
+        void HideToolsForQuiz()
+        {
+            if (mode == ToolMode.Harpon) { mode = ToolMode.Scanner; ApplyMode(false); }   // Désarme le harpon
+
+            if (scanner != null) scanner.gameObject.SetActive(false);   // Le scanner est caché
+            if (fishGun != null)
+            {
+                fishGun.enabled = false;
+                if (fishGun.gun != null) fishGun.gun.gameObject.SetActive(false);
+            }
         }
 
         // Retour automatique au scanner après une pêche (ou si rien n'est pêché à temps)
@@ -155,10 +148,7 @@ namespace OceanExplorer.Module2
                 if (fishGun.gun != null) fishGun.gun.gameObject.SetActive(!scannerOn);
             }
 
-            // Rayon blanc du contrôleur : caché en mode scanner (le faisceau du scanner le remplace)
-            SetControllerRay(!scannerOn);
-            beam.enabled = scannerOn;
-            dot.gameObject.SetActive(scannerOn);
+            HideXriRays();   // Aucun rayon, quel que soit l'outil
 
             if (showMessage && M2_Tablet.Instance != null)
                 M2_Tablet.Instance.ShowMessage(scannerOn ? "<b>Mode : Scanner</b>\n<size=70%>Visez un animal pour voir sa fiche</size>"
@@ -170,19 +160,37 @@ namespace OceanExplorer.Module2
         IEnumerator ArmHarpoon()
         {
             yield return new WaitForSeconds(armDelay);
-            if (mode == ToolMode.Harpon && fishGun != null) fishGun.enabled = true;
+            if (mode == ToolMode.Harpon && fishGun != null && !M2_Quiz.Active) fishGun.enabled = true;
         }
 
-        // Affiche ou cache le rayon blanc d'origine du contrôleur droit
-        void SetControllerRay(bool on)
+        // Cache tous les rayons (lignes) des DEUX contrôleurs, sauf la traînée de tir du harpon
+        void HideXriRays()
         {
-            if (fishGun == null || fishGun.aimSource == null) return;
-            foreach (var b in fishGun.aimSource.GetComponentsInChildren<Behaviour>(true))
+            if (leftController == null)
+                foreach (var t in GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Left Controller") { leftController = t; break; }
+
+            HideRaysUnder(fishGun != null ? fishGun.aimSource : null);   // Right Controller
+            HideRaysUnder(leftController);                                // Left Controller
+        }
+
+        void HideRaysUnder(Transform root)
+        {
+            if (root == null) return;
+
+            // Composants XRI qui dessinent les rayons (XRI 3 : XRInteractorLineVisual et CurveVisualController)
+            foreach (var b in root.GetComponentsInChildren<Behaviour>(true))
             {
-                if (b.GetType().Name != "XRInteractorLineVisual") continue;
-                b.enabled = on;
-                var lr = b.GetComponent<LineRenderer>();
-                if (lr != null) lr.enabled = on;
+                string n = b.GetType().Name;
+                if (n == "XRInteractorLineVisual" || n == "CurveVisualController") b.enabled = false;
+            }
+
+            // Toutes les lignes sous le contrôleur (sauf la traînée du harpon)
+            foreach (var lr in root.GetComponentsInChildren<LineRenderer>(true))
+            {
+                if (fishGun != null && lr == fishGun.tracer) continue;
+                if (fishGun != null && fishGun.gun != null && lr.transform.IsChildOf(fishGun.gun)) continue;
+                lr.enabled = false;
             }
         }
 
@@ -195,8 +203,8 @@ namespace OceanExplorer.Module2
             return trigger || click;
         }
 
-        // Met à jour le faisceau, puis scanne si la gâchette est pressée
-        void UpdateScanner()
+        // Lance le scan de l'animal visé par le contrôleur droit
+        void ScanFromController()
         {
             if (fishGun == null || fishGun.aimSource == null) return;
             Transform src = fishGun.aimSource;
@@ -207,26 +215,7 @@ namespace OceanExplorer.Module2
                               .Where(h => !h.collider.transform.IsChildOf(transform))
                               .OrderBy(h => h.distance).ToArray();
 
-            Vector3 end = ray.origin + ray.direction * scanRange;
-            Color color = beamColor;
-
-            if (hits.Length > 0)
-            {
-                end = hits[0].point;
-                if (hits[0].collider.GetComponentInParent<SpeciesData>() != null) color = targetColor;   // Animal visé : vert
-            }
-
-            // Dessine le faisceau du bout du scanner jusqu'au point visé
-            Vector3 start = muzzle != null ? muzzle.position : src.position + src.forward * muzzleOffset;
-            beam.SetPosition(0, start);
-            beam.SetPosition(1, end);
-            beam.startColor = color;
-            beam.endColor = color;
-            beamMaterial.color = color;
-            dot.position = end;
-
-            // Gâchette : scan de l'animal visé
-            if (TriggerPressed()) ScanTarget(hits.Length > 0 ? hits[0] : (RaycastHit?)null);
+            ScanTarget(hits.Length > 0 ? hits[0] : (RaycastHit?)null);
         }
 
         // Affiche la fiche de l'animal touché ; s'il est pêchable (poisson ou crabe), passe au harpon

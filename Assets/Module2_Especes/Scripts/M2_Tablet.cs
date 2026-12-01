@@ -11,13 +11,14 @@ namespace OceanExplorer.Module2
     //  - Accueil : compteurs (mode Harpon)
     //  - Radar   : animaux autour de soi (mode Scanner sans cible)
     //  - Fiche   : détails de l'animal visé (mode Scanner avec cible)
+    //  - Quiz    : question après une prise (réponses avec la main gauche)
     // À placer sur le Canvas de la tablette (Tablet_Canvas).
     public class M2_Tablet : MonoBehaviour
     {
         public static M2_Tablet Instance { get; private set; }   // Accès global : M2_Tablet.Instance
 
-        // Les 3 écrans possibles
-        public enum TabletScreen { Home, Radar, Fiche }
+        // Les 4 écrans possibles
+        public enum TabletScreen { Home, Radar, Fiche, Quiz }
 
         [Header("Couleurs de l'écran")]
         public Color backgroundColor = new Color(0.04f, 0.12f, 0.20f);   // Fond de l'écran
@@ -38,12 +39,14 @@ namespace OceanExplorer.Module2
         TMP_Text statusLeft, statusRight;    // Barre d'état
         TMP_Text homeText, messageText;      // Accueil : compteurs / message temporaire
         TMP_Text infoText;                   // Fiche de l'animal
+        TMP_Text quizText;                   // Quiz : question, réponses, résultat
         RectTransform radarGroup;            // Radar (disque + légende)
         RectTransform radarDisc;             // Zone où les points sont dessinés
         readonly List<Image> dots = new List<Image>();   // Points réutilisés (pas de création à chaque frame)
 
         int caught;                          // Nombre de prises
         public int Caught => caught;         // Nombre de prises, lu par M2_ToolSwitcher (retour au scanner après la pêche)
+        public bool QuizActive => screen == TabletScreen.Quiz;   // Vrai pendant un quiz
         TabletScreen screen = TabletScreen.Home;   // Écran affiché
         float messageUntil;                  // Moment où le message disparaît (0 = aucun)
         float refreshTimer;                  // Temps entre deux mises à jour des compteurs
@@ -92,6 +95,7 @@ namespace OceanExplorer.Module2
             // Contenus (même zone, un seul visible à la fois)
             homeText = MakeText("Home", transform, 0f, contentBottom, 1f, statusBottom, 20, TextAlignmentOptions.Center, accentColor);
             infoText = MakeText("Info", transform, 0f, contentBottom, 1f, statusBottom, 20, TextAlignmentOptions.Left, textColor);
+            quizText = MakeText("Quiz", transform, 0f, contentBottom, 1f, statusBottom, 15, TextAlignmentOptions.Left, textColor);
             messageText = MakeText("Message", transform, 0f, contentBottom, 1f, statusBottom, 24, TextAlignmentOptions.Center, Color.white);
             messageText.text = "";
 
@@ -175,10 +179,11 @@ namespace OceanExplorer.Module2
 
         // ---------- Gestion des écrans ----------
 
-        // Change d'écran (appelé automatiquement par M2_AutoScan)
+        // Change d'écran (appelé automatiquement par M2_AutoScan). Ignoré pendant un quiz.
         public void SetScreen(TabletScreen s)
         {
             if (screen == s) return;
+            if (screen == TabletScreen.Quiz) return;   // Le quiz garde l'écran jusqu'à EndQuiz()
             screen = s;
             ApplyScreen();
         }
@@ -196,8 +201,27 @@ namespace OceanExplorer.Module2
             messageText.gameObject.SetActive(hasMessage);
             homeText.gameObject.SetActive(!hasMessage && screen == TabletScreen.Home);
             infoText.gameObject.SetActive(!hasMessage && screen == TabletScreen.Fiche);
+            quizText.gameObject.SetActive(!hasMessage && screen == TabletScreen.Quiz);
             radarGroup.gameObject.SetActive(!hasMessage && screen == TabletScreen.Radar);
             if (radarGroup.gameObject.activeSelf) radarTimer = radarRefresh;   // Radar mis à jour tout de suite
+        }
+
+        // ---------- Quiz ----------
+
+        // Affiche (ou met à jour) le texte du quiz et passe sur l'écran Quiz
+        public void ShowQuiz(string text)
+        {
+            quizText.text = text;
+            screen = TabletScreen.Quiz;
+            ApplyScreen();
+        }
+
+        // Ferme le quiz et revient à l'accueil
+        public void EndQuiz()
+        {
+            if (screen != TabletScreen.Quiz) return;
+            screen = TabletScreen.Home;
+            ApplyScreen();
         }
 
         // Message temporaire par-dessus l'écran (ex : "Pêché : Daurade royale")

@@ -234,6 +234,7 @@ GameObject:
   - component: {fileID: 95051146}
   - component: {fileID: 95051147}
   - component: {fileID: 95051148}
+  - component: {fileID: 95051149}
   m_Layer: 0
   m_Name: Diver
   m_TagString: Untagged
@@ -453,7 +454,7 @@ MonoBehaviour:
   popScale: 1.25
   popTime: 0.15
   fadeTime: 0.5
-  tracer: {fileID: 646026088}
+  tracer: {fileID: 0}
   tracerTime: 0.12
   tipDistance: 0.1
   impactBubbles: {fileID: 1378479041}
@@ -512,14 +513,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_ToolSwitcher
   fishGun: {fileID: 0}
   scanner: {fileID: 1675849007}
-  muzzle: {fileID: 0}
   mode: 0
   scanRange: 20
-  muzzleOffset: 0.25
-  beamColor: {r: 0.3, g: 0.9, b: 1, a: 1}
-  targetColor: {r: 0.4, g: 1, b: 0.5, a: 1}
-  tabletColor: {r: 1, g: 1, b: 1, a: 1}
-  beamWidth: 0.008
+  returnDelay: 1.6
+  harpoonTimeout: 20
+  armDelay: 0.3
 --- !u!114 &95051148
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -537,6 +535,27 @@ MonoBehaviour:
   range: 20
   radius: 0.15
   returnDelay: 1.5
+--- !u!114 &95051149
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 95051136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9399df80f12787e4fa42e16a77f434b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_Quiz
+  answerTime: 20
+  resultTime: 3.5
+  inputDelay: 0.4
+  panelDistance: 1.1
+  panelWidth: 0.9
+  panelRaise: 0.25
+  tabletHolder: {fileID: 0}
+  tolerance: 0
+  switchThreshold: 3
 --- !u!1 &104385763
 GameObject:
   m_ObjectHideFlags: 0
@@ -6222,15 +6241,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 830848425}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.08682413, y: -0.08682413, z: 0.0075961305, w: 0.99240386}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.3, y: 1.3, z: 1.3}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 14256393}
   - {fileID: 104385764}
   m_Father: {fileID: 663146164}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 10, y: -10, z: 0}
 --- !u!1 &852290954
 GameObject:
   m_ObjectHideFlags: 0
@@ -14272,11 +14291,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1289957317196487066, guid: da29dbb386adcc34380418d7045753df, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -0.04
       objectReference: {fileID: 0}
     - target: {fileID: 1289957317196487066, guid: da29dbb386adcc34380418d7045753df, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.05
+      value: 0.015
       objectReference: {fileID: 0}
     - target: {fileID: 1289957317196487066, guid: da29dbb386adcc34380418d7045753df, type: 3}
       propertyPath: m_LocalRotation.w

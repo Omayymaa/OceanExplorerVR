@@ -305,14 +305,14 @@ namespace OceanExplorer.Module2
             // Tir : gâchette du contrôleur droit (ou clic gauche)
             if (!FirePressed()) return;
 
-            // [TABLETTE] Si le rayon vise l'écran de la tablette : clic sur un bouton, pas de tir
+            // [TABLETTE] Si le rayon vise l'écran de la tablette : pas de tir (toujours faux avec la tablette automatique)
             if (M2_Tablet.Instance != null && UseController())
             {
                 var tabletRay = new Ray(aimSource.position, aimSource.forward);
                 if (M2_Tablet.Instance.IsAimedAt(tabletRay))
                 {
-                    M2_Tablet.Instance.ClickAt(tabletRay);   // Appuie sur le bouton visé
-                    return;                                   // Pas de tir
+                    M2_Tablet.Instance.ClickAt(tabletRay);
+                    return;
                 }
             }
 
@@ -369,6 +369,7 @@ namespace OceanExplorer.Module2
                     // Capture : l'animal disparaît et le compteur augmente
                     string nom = data.nom;
                     float taille = data.taille;
+                    M2_Quiz.OnCatch(identity != null ? identity.species : null);   // AJOUT QUIZ : lance le quiz sur l'espèce pêchée
                     Destroy(data.gameObject);
                     caught++;
                     UpdateCounter();
