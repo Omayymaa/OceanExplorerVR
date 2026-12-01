@@ -1,0 +1,295 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd2f1263ffd10e14b83bd322a875bef0, type: 3}
+  m_Name: VoiceLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.VoiceLibrary
+  supervisorName: CAPITAINE
+  driverName: PILOTE
+  supervisorVoiceId: JBFqnCBsd6RMkjVDRZzb
+  driverVoiceId: XB0fDUnXU5powFXDhCwa
+  lines:
+  - id: sup_intro
+    speaker: 0
+    text: "Bienvenue \xE0 bord. On va sortir du port, aller \xE0 la r\xE9serve marine, passer pr\xE8s du phare, puis revenir au ponton. Suis mes ordres et la fl\xE8che \xE0 l'\xE9cran."
+    clip: {fileID: 8300000, guid: 3a4305002ce1df94dafbdd2da825612e, type: 3}
+  - id: sup_free_intro
+    speaker: 0
+    text: "Navigation libre. Je reste \xE0 vos c\xF4t\xE9s pour la s\xE9curit\xE9. Bonne navigation."
+    clip: {fileID: 8300000, guid: b4db1b65437a3584e8f43f1fccded3d8, type: 3}
+  - id: sup_start_engine
+    speaker: 0
+    text: "D\xE9marrez le moteur."
+    clip: {fileID: 8300000, guid: b9d18cab919484340a561f8ac17378e4, type: 3}
+  - id: sup_lights
+    speaker: 0
+    text: Allumez les feux de navigation.
+    clip: {fileID: 8300000, guid: 2c701d4db308ec54fad125cee84ea96a, type: 3}
+  - id: sup_slow_ahead
+    speaker: 0
+    text: En avant lente.
+    clip: {fileID: 8300000, guid: 7851d69781d3eee4f88706e902b4aae6, type: 3}
+  - id: sup_half_ahead
+    speaker: 0
+    text: En avant demi.
+    clip: {fileID: 8300000, guid: b923d4fc467496b44bd7f75532bc5b13, type: 3}
+  - id: sup_full_ahead
+    speaker: 0
+    text: En avant toute !
+    clip: {fileID: 8300000, guid: 78ed62162ccfd5d4f930a77e90ec841d, type: 3}
+  - id: sup_stop
+    speaker: 0
+    text: Stoppez les machines.
+    clip: {fileID: 8300000, guid: 1e26ca2fecc8c30448e9c0f6dc278a63, type: 3}
+  - id: sup_astern
+    speaker: 0
+    text: "Machine arri\xE8re."
+    clip: {fileID: 8300000, guid: 759e457d6c7756d47b57118d98fbcae1, type: 3}
+  - id: sup_port
+    speaker: 0
+    text: "Venez sur b\xE2bord."
+    clip: {fileID: 8300000, guid: c2a9069ddb4e622418c50ce7da779212, type: 3}
+  - id: sup_starboard
+    speaker: 0
+    text: Venez sur tribord.
+    clip: {fileID: 8300000, guid: 9a2ba17cf4819b043a5fd1e9e8bca47c, type: 3}
+  - id: sup_midships
+    speaker: 0
+    text: Barre au centre.
+    clip: {fileID: 8300000, guid: 68260f13608a13b47902c5c8d54a9c5f, type: 3}
+  - id: sup_exit_harbour
+    speaker: 0
+    text: "Avance doucement et passe entre la bou\xE9e rouge et la bou\xE9e verte."
+    clip: {fileID: 8300000, guid: b0d444ce24100c34884e7440e86aeb8f, type: 3}
+  - id: sup_cardinal
+    speaker: 0
+    text: "Cap sur la bou\xE9e cardinale sud. Passez au sud de la bou\xE9e, les rochers sont au nord."
+    clip: {fileID: 8300000, guid: 83674a4600876ea448b03079df8be724, type: 3}
+  - id: sup_reserve_gate
+    speaker: 0
+    text: "Suis la fl\xE8che jusqu'aux bou\xE9es jaunes de la r\xE9serve marine."
+    clip: {fileID: 8300000, guid: 233d4e5a899d68b4f8815693cd91a2b2, type: 3}
+  - id: sup_reserve
+    speaker: 0
+    text: "Nous entrons dans la r\xE9serve marine. R\xE9duisez la vitesse, en avant lente. Attention \xE0 la faune."
+    clip: {fileID: 8300000, guid: 9fb2babbe27ffe34e844979a3ace51d2, type: 3}
+  - id: sup_reserve_buoy
+    speaker: 0
+    text: "Passez au sud de la bou\xE9e jaune de la r\xE9serve."
+    clip: {fileID: 8300000, guid: f79f415b98b0cec4c9129bdd5eb5a526, type: 3}
+  - id: sup_lighthouse
+    speaker: 0
+    text: "Va vers le phare et passe \xE0 sa gauche."
+    clip: {fileID: 8300000, guid: 62800325448cafd419414951d1ff0d85, type: 3}
+  - id: sup_lighthouse_north
+    speaker: 0
+    text: Contournez le phare par le nord. Gardez une bonne distance avec les rochers.
+    clip: {fileID: 8300000, guid: d39b369e6f3d54044be90b1f4654ee65, type: 3}
+  - id: sup_return
+    speaker: 0
+    text: Parfait. Maintenant, fais demi-tour et retourne vers le port.
+    clip: {fileID: 8300000, guid: 23a08650169156740acd96cdd5d696dd, type: 3}
+  - id: sup_harbour_entry
+    speaker: 0
+    text: "Ralentis et repasse entre les deux bou\xE9es pour rentrer dans le port."
+    clip: {fileID: 8300000, guid: 3e3adaaff034279469ab6f43416e4c4a, type: 3}
+  - id: sup_horn
+    speaker: 0
+    text: "Donnez un coup de klaxon pour signaler notre arriv\xE9e."
+    clip: {fileID: 8300000, guid: b7ae77536f3947a4c94319bfa3b600c2, type: 3}
+  - id: sup_dock
+    speaker: 0
+    text: Approche doucement du ponton et mets la manette sur stop.
+    clip: {fileID: 8300000, guid: 131b06113dd74504eb9ecf6106a1abb4, type: 3}
+  - id: sup_good
+    speaker: 0
+    text: "Parfait, bien man\u0153uvr\xE9."
+    clip: {fileID: 8300000, guid: 829a19c5cf7edb340a5f376bf68b9d15, type: 3}
+  - id: sup_good2
+    speaker: 0
+    text: "Tr\xE8s bien, continuez comme \xE7a."
+    clip: {fileID: 8300000, guid: a5dfc72e047478c4a97fdaf971600b75, type: 3}
+  - id: sup_checkpoint
+    speaker: 0
+    text: "Point de passage valid\xE9."
+    clip: {fileID: 8300000, guid: 5fcb8e4e0ded3d54cb8b1428bc1c8595, type: 3}
+  - id: sup_repeat
+    speaker: 0
+    text: "Je r\xE9p\xE8te, ex\xE9cutez l'ordre s'il vous pla\xEEt."
+    clip: {fileID: 8300000, guid: 2b6ee18af1a5e874599517671c23bfae, type: 3}
+  - id: sup_speed_limit
+    speaker: 0
+    text: "Zone portuaire, vitesse limit\xE9e \xE0 cinq n\u0153uds."
+    clip: {fileID: 8300000, guid: 0ef14e8c0d5dc5849aa33964cf060c63, type: 3}
+  - id: sup_too_fast
+    speaker: 0
+    text: "Vous allez trop vite ! R\xE9duisez la vitesse."
+    clip: {fileID: 8300000, guid: aedbfe1586635b3499bc9be1c9ff0779, type: 3}
+  - id: sup_shallow
+    speaker: 0
+    text: Attention, hauts-fonds ! Surveillez le sondeur.
+    clip: {fileID: 8300000, guid: b821666691dcee54a9e775b09c348389, type: 3}
+  - id: sup_obstacle
+    speaker: 0
+    text: Obstacle droit devant ! Changez de cap !
+    clip: {fileID: 8300000, guid: 15b4b86f1384d2a448c2936dd8b34cf0, type: 3}
+  - id: sup_collision
+    speaker: 0
+    text: "Choc ! Nous avons touch\xE9 quelque chose. Prudence !"
+    clip: {fileID: 8300000, guid: c9bb448c421b01d42b5ce87b87530356, type: 3}
+  - id: sup_collision_severe
+    speaker: 0
+    text: "Avarie grave ! La coque est endommag\xE9e !"
+    clip: {fileID: 8300000, guid: 18db384fc1f3d344090ebd3a0f038b1f, type: 3}
+  - id: sup_traffic
+    speaker: 0
+    text: Navire en approche. Restez vigilant et gardez vos distances.
+    clip: {fileID: 8300000, guid: b384098623d29a34bb7d101fd02f9b68, type: 3}
+  - id: sup_wrong_way
+    speaker: 0
+    text: "Tu t'\xE9loignes. Regarde la fl\xE8che et fais demi-tour."
+    clip: {fileID: 8300000, guid: 5d9e598e279f2f24a93db7c569fab8d4, type: 3}
+  - id: sup_engine_off
+    speaker: 0
+    text: "Le moteur est arr\xEAt\xE9. Red\xE9marrez-le."
+    clip: {fileID: 8300000, guid: a05404e293ac1854989f8195326ff7f2, type: 3}
+  - id: sup_grounded
+    speaker: 0
+    text: "Nous touchons le fond ! Machine arri\xE8re, vite !"
+    clip: {fileID: 8300000, guid: 59342a1f4fd37f746a468319533ff8c8, type: 3}
+  - id: sup_demo_on
+    speaker: 0
+    text: Pilote, prenez les commandes. Je vous guide.
+    clip: {fileID: 8300000, guid: 429fe24667b5dfd43b574c696a62746b, type: 3}
+  - id: sup_complete
+    speaker: 0
+    text: Excellent travail. Mission accomplie, bienvenue au port !
+    clip: {fileID: 8300000, guid: 7c7b18081faff8a4fb302f5277a71988, type: 3}
+  - id: sup_failed
+    speaker: 0
+    text: "Le bateau est trop endommag\xE9. Mission \xE9chou\xE9e, nous devons \xEAtre remorqu\xE9s."
+    clip: {fileID: 8300000, guid: 6b65336c1f8b4f0479f0877db0ead9b1, type: 3}
+  - id: sup_heading_n
+    speaker: 0
+    text: Cap au nord.
+    clip: {fileID: 8300000, guid: b066d06257ba6b8498ed8618fc024954, type: 3}
+  - id: sup_heading_ne
+    speaker: 0
+    text: Cap au nord-est.
+    clip: {fileID: 8300000, guid: 050889a1f091b6e4f81e5f4c76f23927, type: 3}
+  - id: sup_heading_e
+    speaker: 0
+    text: "Cap \xE0 l'est."
+    clip: {fileID: 8300000, guid: cfd1af8c1efbdbe46b0fb25138192a2c, type: 3}
+  - id: sup_heading_se
+    speaker: 0
+    text: Cap au sud-est.
+    clip: {fileID: 8300000, guid: 39e482cead5c82549b4d138ecbb33e90, type: 3}
+  - id: sup_heading_s
+    speaker: 0
+    text: Cap au sud.
+    clip: {fileID: 8300000, guid: 247adbe1d6c614f41b154119099b52ae, type: 3}
+  - id: sup_heading_sw
+    speaker: 0
+    text: Cap au sud-ouest.
+    clip: {fileID: 8300000, guid: 714c146dfd0f00c438b82c7683d0e0f7, type: 3}
+  - id: sup_heading_w
+    speaker: 0
+    text: "Cap \xE0 l'ouest."
+    clip: {fileID: 8300000, guid: 3e722818b52d0c648b6db9b811ae9cdd, type: 3}
+  - id: sup_heading_nw
+    speaker: 0
+    text: Cap au nord-ouest.
+    clip: {fileID: 8300000, guid: d11a4f20d9e48b54a95c17f3eef2d8cb, type: 3}
+  - id: drv_ready
+    speaker: 1
+    text: "Pilote pr\xEAt, capitaine. Tous les syst\xE8mes sont op\xE9rationnels."
+    clip: {fileID: 8300000, guid: 4a7a897b9625c7445b7a1d7a885c1b36, type: 3}
+  - id: drv_ack
+    speaker: 1
+    text: "Bien re\xE7u, capitaine."
+    clip: {fileID: 8300000, guid: 1db585309a5354941b91d95c5345d70a, type: 3}
+  - id: drv_ack2
+    speaker: 1
+    text: Compris.
+    clip: {fileID: 8300000, guid: 7065582487ebfff4592eb8cc55a7ac9a, type: 3}
+  - id: drv_ack3
+    speaker: 1
+    text: "\xC0 vos ordres."
+    clip: {fileID: 8300000, guid: 4872dcc756c3f284b9924fb553fddddf, type: 3}
+  - id: drv_engine
+    speaker: 1
+    text: "Moteur d\xE9marr\xE9."
+    clip: {fileID: 8300000, guid: 8fdf35e7036506547a6cd78be908595c, type: 3}
+  - id: drv_slow
+    speaker: 1
+    text: En avant lente, capitaine.
+    clip: {fileID: 8300000, guid: 09495474e07a61d4f820024c0b435389, type: 3}
+  - id: drv_half
+    speaker: 1
+    text: En avant demi, capitaine.
+    clip: {fileID: 8300000, guid: 91ae1d6f6c3acb849aeff27834251b63, type: 3}
+  - id: drv_full
+    speaker: 1
+    text: En avant toute !
+    clip: {fileID: 8300000, guid: 2bd26b4c4e9ee4049b5dc697359ea645, type: 3}
+  - id: drv_stop
+    speaker: 1
+    text: "Machines stopp\xE9es."
+    clip: {fileID: 8300000, guid: a380f12f6972b3a46b994e0b5d1b09bc, type: 3}
+  - id: drv_astern
+    speaker: 1
+    text: "Machine arri\xE8re."
+    clip: {fileID: 8300000, guid: 9e1cb68b522d0a44f8b69145adca96bf, type: 3}
+  - id: drv_port
+    speaker: 1
+    text: "Sur b\xE2bord, compris."
+    clip: {fileID: 8300000, guid: ef65c0ad6bced484fa3d403c6b50d4f1, type: 3}
+  - id: drv_starboard
+    speaker: 1
+    text: Sur tribord, compris.
+    clip: {fileID: 8300000, guid: 41dcb7b39493fbd46b8e01029d3bcd1a, type: 3}
+  - id: drv_midships
+    speaker: 1
+    text: Barre au centre.
+    clip: {fileID: 8300000, guid: 01536bbe29248494ab8c6fb690362b00, type: 3}
+  - id: drv_heading
+    speaker: 1
+    text: "Cap modifi\xE9, capitaine."
+    clip: {fileID: 8300000, guid: d45c1c4fe90db0741a26f18bdb5b46bb, type: 3}
+  - id: drv_sorry
+    speaker: 1
+    text: "D\xE9sol\xE9, je corrige la trajectoire."
+    clip: {fileID: 8300000, guid: c25a0bea2b230af4da2ca6d6ae76687c, type: 3}
+  - id: drv_shallow
+    speaker: 1
+    text: Je surveille le sondeur.
+    clip: {fileID: 8300000, guid: 5b25a68971781e949b536e52008b63ac, type: 3}
+  - id: drv_traffic
+    speaker: 1
+    text: Navire en vue, je garde mes distances.
+    clip: {fileID: 8300000, guid: 91f448bec2d8ed2439b8ebe357ddd8e8, type: 3}
+  - id: drv_lights
+    speaker: 1
+    text: "Feux de navigation allum\xE9s."
+    clip: {fileID: 8300000, guid: e0feeeeb68f2720458b8be532016de76, type: 3}
+  - id: drv_horn
+    speaker: 1
+    text: "Signal sonore envoy\xE9."
+    clip: {fileID: 8300000, guid: 2e57dd537c964104da2de7dae1a8e477, type: 3}
+  - id: drv_docked
+    speaker: 1
+    text: "Bateau \xE0 quai, capitaine. Moteur au ralenti."
+    clip: {fileID: 8300000, guid: 23efc6251308bb94d8e4071c6915a99a, type: 3}
+  - id: drv_demo_off
+    speaker: 1
+    text: Je vous rends les commandes.
+    clip: {fileID: 8300000, guid: 79fd376365d4a8847b200f78e5858769, type: 3}

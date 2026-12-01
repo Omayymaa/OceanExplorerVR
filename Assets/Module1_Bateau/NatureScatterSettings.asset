@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e66c8a1c3b34bb34cb64c1c7b942f899, type: 3}
+  m_Name: NatureScatterSettings
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::OceanExplorer.EditorTools.NatureScatterSettings
+  rocks:
+  - model: rock_07
+    quantity: 6
+  - model: rock_09
+    quantity: 6
+  - model: boulder_01
+    quantity: 8
+  - model: rock_09
+    quantity: 6
+  - model: rock_07
+    quantity: 7
+  - model: rock_09
+    quantity: 7
+  - model: stone_01
+    quantity: 7
+  coastalRocks:
+  - model: rock_07
+    quantity: 10
+  - model: rock_09
+    quantity: 10
+  - model: boulder_01
+    quantity: 10
+  - model: rock_07
+    quantity: 10
+  shrubs:
+  - model: shrub_02
+    quantity: 14
+  - model: shrub_04
+    quantity: 15
+  - model: fern_02
+    quantity: 7
+  flowers:
+  - model: flower_gazania
+    quantity: 12
+  - model: dandelion_01
+    quantity: 12
+  - model: shrub_sorrel_01
+    quantity: 10
+  trees:
+  - model: shrub_04
+    quantity: 5
+  - model: shrub_02
+    quantity: 3
