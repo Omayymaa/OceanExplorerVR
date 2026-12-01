@@ -58,7 +58,7 @@ namespace OceanExplorer.EditorTools
             EditorGUILayout.LabelField("Voix des agents — ElevenLabs", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("1. Collez votre clé API ElevenLabs (ou définissez la variable d'environnement ELEVENLABS_API_KEY).\n" +
                                     "2. Choisissez une voix pour le capitaine (superviseur) et une pour le pilote.\n" +
-                                    "3. Cliquez sur « Générer toutes les voix ». Les fichiers MP3 sont enregistrés dans Assets/OceanExplorer/Audio/Voices.", MessageType.Info);
+                                    "3. Cliquez sur « Générer toutes les voix ». Les fichiers MP3 sont enregistrés dans Assets/Module1_Bateau/Audio/Voices.", MessageType.Info);
 
             EditorGUI.BeginChangeCheck();
             apiKey = EditorGUILayout.PasswordField("Clé API", apiKey);

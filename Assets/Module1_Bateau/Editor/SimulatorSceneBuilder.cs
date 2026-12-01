@@ -16,7 +16,7 @@ namespace OceanExplorer.EditorTools
     public static partial class SimulatorSceneBuilder
     {
         // Chemins des dossiers et assets générés, centralisés pour éviter de les répéter dans le code.
-        public const string Root = "Assets/OceanExplorer";
+        public const string Root = "Assets/Module1_Bateau";
         const string GenDir = Root + "/Generated";
         const string TexDir = GenDir + "/Textures";
         const string MatDir = GenDir + "/Materials";

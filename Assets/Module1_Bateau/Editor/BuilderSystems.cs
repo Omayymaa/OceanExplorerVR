@@ -9,8 +9,6 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Inputs;
-using UnityEngine.XR.Interaction.Toolkit.Inputs.Readers;
-using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 using UnityEngine.XR.Interaction.Toolkit.UI;
@@ -206,14 +204,14 @@ namespace OceanExplorer.EditorTools
             }
         }
 
-        const string XRSamplesDir ="Assets/Samples/XR Interaction Toolkit/3.7.0";
+        const string XRSamplesDir = "Assets/Samples/XR Interaction Toolkit/3.6.1";
         const string XROriginPrefabPath = XRSamplesDir + "/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
         const string XRIDefaultActionsPath = XRSamplesDir + "/Starter Assets/XRI Default Input Actions.inputactions";
-        const string XRSimulatorPrefabPath = XRSamplesDir + "/XR Interaction Simulator/XR Interaction Simulator.prefab";
+        const string XRSimulatorPrefabPath = XRSamplesDir + "/XR Device Simulator/XR Device Simulator.prefab";
 
         /// <summary>
         /// Instantiates the XR Origin (XR Rig) as a child of the boat at the pilot's eyes (CameraAnchor_Helm, yaw only),
-        /// with locomotion off, plus the XR Interaction Manager, the Input Action Manager and the XR Interaction Simulator.
+        /// with locomotion off, plus the XR Interaction Manager, the Input Action Manager and the XR Device Simulator.
         /// Returns the XR camera (the only MainCamera and AudioListener of the scene).
         /// </summary>
         static Camera CreateXRRig(BoatRig boat)
@@ -278,22 +276,24 @@ namespace OceanExplorer.EditorTools
             // XR Interaction Manager
             new GameObject("XR Interaction Manager").AddComponent<XRInteractionManager>();
 
-            // XR Interaction Simulator (editor only: stripped from player builds)
+            // XR Device Simulator of the XRI 3.6.1 sample (editor only: stripped from player builds).
+            // Optional: when the sample is missing the scene is built without it. The prefab is used as is
+            // (no keyboard input is reconfigured); the component is checked by name so no simulator type is needed to compile.
             var simPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(XRSimulatorPrefabPath);
-            if (simPrefab == null) throw new FileNotFoundException("XR Interaction Simulator prefab not found (import the XRI sample)", XRSimulatorPrefabPath);
-            var simGo = (GameObject)PrefabUtility.InstantiatePrefab(simPrefab);
-            simGo.tag = "EditorOnly";
-
-            // The simulator's keyboard head translation (WASD, Q/E) and rotation (arrows) use the same keys as HelmInput:
-            // they are switched off so the view stays at the pilot's place. Tab, [ ], and mouse look are kept.
-            var simulator = simGo.GetComponentInChildren<XRInteractionSimulator>(true);
-            if (simulator == null) throw new System.InvalidOperationException("XRInteractionSimulator component not found in the simulator prefab");
-            simulator.translateXInput.inputSourceMode = XRInputValueReader.InputSourceMode.Unused;
-            simulator.translateYInput.inputSourceMode = XRInputValueReader.InputSourceMode.Unused;
-            simulator.translateZInput.inputSourceMode = XRInputValueReader.InputSourceMode.Unused;
-            simulator.keyboardRotationDeltaInput.inputSourceMode = XRInputValueReader.InputSourceMode.Unused;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(simulator);
-            EditorUtility.SetDirty(simulator);
+            if (simPrefab == null)
+            {
+                Debug.LogWarning($"[Ocean Explorer] XR Device Simulator prefab not found, scene built without simulator (import the XRI \"XR Device Simulator\" sample): {XRSimulatorPrefabPath}");
+            }
+            else
+            {
+                var simGo = (GameObject)PrefabUtility.InstantiatePrefab(simPrefab);
+                simGo.tag = "EditorOnly";
+                bool hasSimulator = false;
+                foreach (var b in simGo.GetComponentsInChildren<MonoBehaviour>(true))
+                    if (b != null && b.GetType().Name == "XRDeviceSimulator") { hasSimulator = true; break; }
+                if (!hasSimulator)
+                    Debug.LogWarning("[Ocean Explorer] XRDeviceSimulator component not found in the simulator prefab: " + XRSimulatorPrefabPath);
+            }
 
             // Only one MainCamera and one AudioListener in the scene
             foreach (var other in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
