@@ -233,6 +233,7 @@ GameObject:
   - component: {fileID: 95051145}
   - component: {fileID: 95051146}
   - component: {fileID: 95051147}
+  - component: {fileID: 95051148}
   m_Layer: 0
   m_Name: Diver
   m_TagString: Untagged
@@ -519,6 +520,23 @@ MonoBehaviour:
   targetColor: {r: 0.4, g: 1, b: 0.5, a: 1}
   tabletColor: {r: 1, g: 1, b: 1, a: 1}
   beamWidth: 0.008
+--- !u!114 &95051148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 95051136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca68ab1f666f9194bbdcab3838025ca7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AutoScan
+  scanner: {fileID: 543584787}
+  aimSource: {fileID: 375411012}
+  range: 20
+  radius: 0.15
+  returnDelay: 1.5
 --- !u!1 &104385763
 GameObject:
   m_ObjectHideFlags: 0
@@ -532,7 +550,6 @@ GameObject:
   - component: {fileID: 104385766}
   - component: {fileID: 104385765}
   - component: {fileID: 104385768}
-  - component: {fileID: 104385769}
   m_Layer: 0
   m_Name: Tablet_Canvas
   m_TagString: Untagged
@@ -637,23 +654,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_Tablet
   backgroundColor: {r: 0.04, g: 0.12, b: 0.2, a: 1}
   barColor: {r: 0.02, g: 0.07, b: 0.12, a: 1}
-  tabColor: {r: 0.08, g: 0.2, b: 0.32, a: 1}
-  tabActiveColor: {r: 0.12, g: 0.42, b: 0.62, a: 1}
   textColor: {r: 0.9, g: 0.95, b: 1, a: 1}
   accentColor: {r: 0.5, g: 1, b: 0.6, a: 1}
---- !u!114 &104385769
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 104385763}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 80d79a77314650644861e9a0b27213fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_TabletLeftClick
-  leftHand: {fileID: 663146164}
+  radarRange: 15
+  radarRefresh: 0.25
+  radarSize: 130
+  dotSize: 6
 --- !u!1 &137544676
 GameObject:
   m_ObjectHideFlags: 0
@@ -3020,6 +3026,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dd377d605e612d640999b1e6999260c8, type: 3}
+--- !u!1 &543584787 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1922203563431936800, guid: da29dbb386adcc34380418d7045753df, type: 3}
+  m_PrefabInstance: {fileID: 2003838706}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &556490531
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11486,6 +11497,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 95051141}
     m_Modifications:
+    - target: {fileID: 1319746310, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1767192439, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_ClearFlags
       value: 2
@@ -11558,7 +11573,15 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2998152119438995280, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5167925059111895691, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5227292470352409039, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}

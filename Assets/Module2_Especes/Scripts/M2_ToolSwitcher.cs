@@ -10,6 +10,7 @@ namespace OceanExplorer.Module2
     public enum ToolMode { Scanner, Harpon }
 
     // Bascule entre le scanner (fiche d'un animal sur la tablette) et le harpon (pêche).
+    // Scan d'un animal pêchable (poisson OU crabe) -> harpon automatique. Après la pêche -> scanner.
     // À placer sur le même objet que M2_FishGun (Diver).
     public class M2_ToolSwitcher : MonoBehaviour
     {
@@ -24,17 +25,25 @@ namespace OceanExplorer.Module2
         public float scanRange = 20f;              // Portée du scanner (mètres)
         public float muzzleOffset = 0.25f;         // Distance du faisceau devant le contrôleur (si pas de Muzzle)
 
+        [Header("Bascule automatique")]
+        public float returnDelay = 1.6f;           // Secondes entre la pêche et le retour au scanner
+        public float harpoonTimeout = 20f;         // Retour au scanner si rien n'est pêché pendant ce temps
+        public float armDelay = 0.3f;              // Délai avant que le harpon puisse tirer (évite le tir au scan)
+
         [Header("Faisceau du scanner")]
         public Color beamColor = new Color(0.3f, 0.9f, 1f);       // Cyan : rien de touché
         public Color targetColor = new Color(0.4f, 1f, 0.5f);     // Vert : animal visé
-        public Color tabletColor = Color.white;                   // Blanc : tablette visée
         public float beamWidth = 0.008f;                          // Épaisseur du faisceau (m)
 
-        InputAction toggleAction;           // Bouton de bascule
+        InputAction toggleAction;           // Bouton de bascule manuelle
         LineRenderer beam;                  // Faisceau du scanner
         Transform dot;                      // Point lumineux au bout du faisceau
         Material beamMaterial;              // Matériau unlit partagé
         bool ready;                         // Vrai quand M2_FishGun a démarré
+
+        int lastCaught;                     // Dernier nombre de prises connu
+        float returnAt;                     // Moment du retour au scanner après une pêche (0 = aucun)
+        float harpoonUntil;                 // Moment du retour au scanner si rien n'est pêché (0 = aucun)
 
         void Awake()
         {
@@ -59,6 +68,7 @@ namespace OceanExplorer.Module2
         {
             yield return null;
             ready = true;
+            if (M2_Tablet.Instance != null) lastCaught = M2_Tablet.Instance.Caught;
             ApplyMode(false);
         }
 
@@ -93,15 +103,38 @@ namespace OceanExplorer.Module2
         {
             if (!ready) return;
 
-            // Bascule d'outil
+            // Bascule manuelle (bouton A / touche F)
             if (toggleAction.WasPressedThisFrame())
-            {
-                mode = (mode == ToolMode.Scanner) ? ToolMode.Harpon : ToolMode.Scanner;
-                ApplyMode(true);
-            }
+                SetMode(mode == ToolMode.Scanner ? ToolMode.Harpon : ToolMode.Scanner, true);
+
+            // En mode harpon : détecte la pêche (retour au scanner) ou le délai dépassé
+            if (mode == ToolMode.Harpon) UpdateHarpoon();
 
             // En mode scanner : faisceau + gâchette (le harpon est désactivé)
             if (mode == ToolMode.Scanner) UpdateScanner();
+        }
+
+        // Retour automatique au scanner après une pêche (ou si rien n'est pêché à temps)
+        void UpdateHarpoon()
+        {
+            var tablet = M2_Tablet.Instance;
+
+            // Une prise vient d'être comptée : on programme le retour au scanner
+            if (tablet != null && tablet.Caught > lastCaught && returnAt == 0f)
+                returnAt = Time.time + returnDelay;
+            if (tablet != null) lastCaught = tablet.Caught;
+
+            bool caughtDone = returnAt > 0f && Time.time >= returnAt;
+            bool timeout = harpoonUntil > 0f && Time.time >= harpoonUntil;
+            if (caughtDone || timeout) SetMode(ToolMode.Scanner, true);
+        }
+
+        // Change d'outil
+        void SetMode(ToolMode newMode, bool showMessage)
+        {
+            if (mode == newMode) return;
+            mode = newMode;
+            ApplyMode(showMessage);
         }
 
         // Active le bon outil, cache l'autre
@@ -109,10 +142,16 @@ namespace OceanExplorer.Module2
         {
             bool scannerOn = mode == ToolMode.Scanner;
 
+            // Réinitialise les chronos de la bascule automatique
+            returnAt = 0f;
+            harpoonUntil = scannerOn ? 0f : Time.time + harpoonTimeout;
+            if (M2_Tablet.Instance != null) lastCaught = M2_Tablet.Instance.Caught;
+
             if (scanner != null) scanner.gameObject.SetActive(scannerOn);
             if (fishGun != null)
             {
-                fishGun.enabled = !scannerOn;                                    // Le harpon ne tire qu'en mode harpon
+                if (scannerOn) fishGun.enabled = false;              // Le harpon ne tire qu'en mode harpon
+                else StartCoroutine(ArmHarpoon());                   // Armé après un court délai
                 if (fishGun.gun != null) fishGun.gun.gameObject.SetActive(!scannerOn);
             }
 
@@ -122,9 +161,16 @@ namespace OceanExplorer.Module2
             dot.gameObject.SetActive(scannerOn);
 
             if (showMessage && M2_Tablet.Instance != null)
-                M2_Tablet.Instance.ShowMessage(scannerOn ? "<b>Mode : Scanner</b>\n<size=70%>Gâchette : scanner un animal</size>"
+                M2_Tablet.Instance.ShowMessage(scannerOn ? "<b>Mode : Scanner</b>\n<size=70%>Visez un animal pour voir sa fiche</size>"
                                                          : "<b>Mode : Harpon</b>\n<size=70%>Gâchette : pêcher</size>",
                                                scannerOn ? new Color(0.5f, 0.9f, 1f) : new Color(1f, 0.8f, 0.35f), 1.5f);
+        }
+
+        // Active le harpon après un court délai : l'appui de gâchette du scan ne doit pas tirer
+        IEnumerator ArmHarpoon()
+        {
+            yield return new WaitForSeconds(armDelay);
+            if (mode == ToolMode.Harpon && fishGun != null) fishGun.enabled = true;
         }
 
         // Affiche ou cache le rayon blanc d'origine du contrôleur droit
@@ -155,30 +201,19 @@ namespace OceanExplorer.Module2
             if (fishGun == null || fishGun.aimSource == null) return;
             Transform src = fishGun.aimSource;
             var ray = new Ray(src.position, src.forward);
-            var tablet = M2_Tablet.Instance;
 
             // Premier objet touché (hors plongeur)
             var hits = Physics.RaycastAll(ray, scanRange, ~0, QueryTriggerInteraction.Collide)
                               .Where(h => !h.collider.transform.IsChildOf(transform))
                               .OrderBy(h => h.distance).ToArray();
 
-            bool onTablet = tablet != null && tablet.IsAimedAt(ray);
             Vector3 end = ray.origin + ray.direction * scanRange;
             Color color = beamColor;
-            bool onAnimal = false;
 
-            if (onTablet)
-            {
-                // Le faisceau s'arrête sur le plan de l'écran
-                var plane = new Plane(tablet.transform.forward, tablet.transform.position);
-                if (plane.Raycast(ray, out float d)) end = ray.GetPoint(d);
-                color = tabletColor;
-            }
-            else if (hits.Length > 0)
+            if (hits.Length > 0)
             {
                 end = hits[0].point;
-                onAnimal = hits[0].collider.GetComponentInParent<SpeciesData>() != null;
-                if (onAnimal) color = targetColor;
+                if (hits[0].collider.GetComponentInParent<SpeciesData>() != null) color = targetColor;   // Animal visé : vert
             }
 
             // Dessine le faisceau du bout du scanner jusqu'au point visé
@@ -190,14 +225,11 @@ namespace OceanExplorer.Module2
             beamMaterial.color = color;
             dot.position = end;
 
-            if (!TriggerPressed()) return;
-
-            // Gâchette : clic sur la tablette, ou scan de l'animal visé
-            if (onTablet) { tablet.ClickAt(ray); return; }
-            ScanTarget(hits.Length > 0 ? hits[0] : (RaycastHit?)null);
+            // Gâchette : scan de l'animal visé
+            if (TriggerPressed()) ScanTarget(hits.Length > 0 ? hits[0] : (RaycastHit?)null);
         }
 
-        // Affiche la fiche de l'animal touché sur la tablette
+        // Affiche la fiche de l'animal touché ; s'il est pêchable (poisson ou crabe), passe au harpon
         void ScanTarget(RaycastHit? hit)
         {
             var tablet = M2_Tablet.Instance;
@@ -205,17 +237,16 @@ namespace OceanExplorer.Module2
 
             if (hit.HasValue)
             {
-                // Poisson avec fiche espèce : fiche complète
-                var identity = hit.Value.collider.GetComponentInParent<M2_FishIdentity>();
-                if (identity != null) { tablet.ShowFish(identity); return; }
-
-                // Autre animal (crabe, tortue...) : fiche simple
                 var data = hit.Value.collider.GetComponentInParent<SpeciesData>();
                 if (data != null)
                 {
-                    string status = data.protege ? "<color=#FF6659>Protégée</color>" : "";
-                    tablet.ShowInfo("<b>" + data.nom + "</b>\nTaille : " + data.taille.ToString("0") + " cm\n" + status);
-                    tablet.ShowTab(1);
+                    // Poisson : fiche complète ; crabe, tortue : fiche simple
+                    var identity = data.GetComponentInParent<M2_FishIdentity>();
+                    if (identity != null) tablet.ShowFish(identity);
+                    else tablet.ShowAnimal(data);
+
+                    // Pêchable (même règle que le harpon) : le scanner devient le harpon
+                    if (M2_Tablet.IsCatchableAnimal(data)) SetMode(ToolMode.Harpon, true);
                     return;
                 }
             }
