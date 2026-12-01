@@ -69,14 +69,20 @@ namespace OceanExplorer.Module2
 
         // ---------- Règle de pêche commune (poissons ET crabes) ----------
 
-        // Pêchable = tag Fish ou Crab, non protégé, et (pour un poisson) adulte de taille légale
+        // Pêchable = tag Fish ou Crab, non protégé, et adulte de taille légale (si l'animal a une fiche)
         public static bool IsCatchableAnimal(SpeciesData d)
         {
             if (d == null || d.protege) return false;
             string tag = d.gameObject.tag;
             if (tag != "Fish" && tag != "Crab") return false;          // Tortues, etc. : non pêchables
+
+            // Crabe (ou autre animal) avec fiche : taille minimale de la fiche
+            var animal = d.GetComponentInParent<M2_AnimalIdentity>();
+            if (animal != null) return animal.IsCatchable;
+
+            // Poisson avec fiche : adulte de taille légale
             var id = d.GetComponentInParent<M2_FishIdentity>();
-            return id == null || id.IsCatchable;                        // Crabe : pas de fiche espèce, donc pêchable
+            return id == null || id.IsCatchable;                        // Sans fiche : pêchable
         }
 
         // ---------- Construction de l'écran par le code ----------
@@ -263,10 +269,30 @@ namespace OceanExplorer.Module2
             SetScreen(TabletScreen.Fiche);
         }
 
-        // Fiche simple d'un animal sans fiche espèce (crabe, tortue...) et ouvre l'écran Fiche
+        // Fiche d'un crabe, d'une tortue ou de tout animal : complète s'il a une fiche espèce, simple sinon
         public void ShowAnimal(SpeciesData d)
         {
             if (d == null) return;
+
+            // Fiche complète (M2_AnimalSpecies) : nom scientifique, taille, poids, habitat, statut
+            var animal = d.GetComponentInParent<M2_AnimalIdentity>();
+            if (animal != null && animal.species != null)
+            {
+                var s = animal.species;
+                string reason = animal.RefusalReason;
+                string st = s.protege ? "<color=#FF6659>Protégée</color>"
+                          : IsCatchableAnimal(d) ? "<color=#73FF8C>Pêchable</color>"
+                          : "<color=#FFCC59>Non pêchable" + (reason != "" ? " : " + reason : "") + "</color>";
+                string poids = animal.poidsKg >= 1f ? animal.poidsKg.ToString("0.0") : animal.poidsKg.ToString("0.00");
+                ShowInfo("<b>" + s.nomCommun + "</b>  <i><size=75%>" + s.nomScientifique + "</size></i>\n"
+                       + animal.tailleCm.ToString("0") + " cm, " + poids + " kg\n"
+                       + s.habitat + "\n"
+                       + st);
+                SetScreen(TabletScreen.Fiche);
+                return;
+            }
+
+            // Fiche simple (animal sans fiche espèce)
             string status = d.protege ? "<color=#FF6659>Protégée</color>"
                           : IsCatchableAnimal(d) ? "<color=#73FF8C>Pêchable</color>"
                           : "<color=#FFCC59>Non pêchable</color>";

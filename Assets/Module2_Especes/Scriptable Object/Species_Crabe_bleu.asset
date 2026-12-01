@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bff8fac3b99e1dc48b56adf8a6bf7f10, type: 3}
+  m_Name: Species_Crabe_bleu
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalSpecies
+  nomCommun: Crabe bleu
+  nomScientifique: Callinectes sapidus
+  kind: 0
+  photo: {fileID: 0}
+  tailleMinCm: 12
+  tailleMaxCm: 20
+  poidsMinKg: 0.2
+  poidsMaxKg: 0.5
+  habitat: Lagunes, estuaires et fonds sableux
+  regime: "Omnivore (mollusques, poissons, crustac\xE9s)"
+  profondeur: 0 - 30 m
+  protege: 0
+  tailleMinPecheCm: 12
+  description: "Esp\xE8ce invasive en M\xE9diterran\xE9e : sa capture aide \xE0 limiter son impact sur les esp\xE8ces locales."

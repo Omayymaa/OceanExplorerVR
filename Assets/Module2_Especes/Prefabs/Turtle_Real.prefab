@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5064926130358369230}
   - component: {fileID: 6379877955900442431}
   - component: {fileID: 8128119192762212427}
+  - component: {fileID: 805567241469872889}
   m_Layer: 0
   m_Name: Turtle_Real
   m_TagString: Species
@@ -111,6 +112,21 @@ MonoBehaviour:
   waitTime: 2
   minXZ: {x: 5, y: 5}
   maxXZ: {x: 95, y: 95}
+--- !u!114 &805567241469872889
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8724864798623519679}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3564785fa0f744fb2a01f9c602d826, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalIdentity
+  species: {fileID: 11400000, guid: ef0b70c10a3963645992949d6b6856ad, type: 2}
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1001 &4488840027966221692
 PrefabInstance:
   m_ObjectHideFlags: 0

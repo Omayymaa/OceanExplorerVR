@@ -70,6 +70,7 @@ GameObject:
   - component: {fileID: 1237345829908028390}
   - component: {fileID: 2822731563937457732}
   - component: {fileID: 3087232398737708692}
+  - component: {fileID: 5279695154130181800}
   m_Layer: 0
   m_Name: TurtleBlue
   m_TagString: Species
@@ -181,6 +182,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_TurtleAnimator
   speedParameter: Speed
+--- !u!114 &5279695154130181800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4384693719194285038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3564785fa0f744fb2a01f9c602d826, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalIdentity
+  species: {fileID: 11400000, guid: 5c7d34e7f4002f246bb7ec26d72e1a70, type: 2}
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1 &4928093179955621933
 GameObject:
   m_ObjectHideFlags: 0

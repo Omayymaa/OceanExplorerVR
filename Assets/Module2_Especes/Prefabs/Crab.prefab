@@ -575,6 +575,7 @@ GameObject:
   - component: {fileID: 2247437842281319802}
   - component: {fileID: -6951113153022594501}
   - component: {fileID: 5121782864122506090}
+  - component: {fileID: 683626697654963957}
   m_Layer: 0
   m_Name: Crab
   m_TagString: Species
@@ -740,6 +741,21 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 1.2
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &683626697654963957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3120135763334063873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3564785fa0f744fb2a01f9c602d826, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalIdentity
+  species: {fileID: 11400000, guid: 90e69a6dfec0ffa4cbd3d7c70af3dd15, type: 2}
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1 &3213487670927010393
 GameObject:
   m_ObjectHideFlags: 0

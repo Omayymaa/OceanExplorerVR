@@ -16,6 +16,10 @@ PrefabInstance:
       propertyPath: taille
       value: 12
       objectReference: {fileID: 0}
+    - target: {fileID: 683626697654963957, guid: 778b246c9ef440147b224206a4a0235b, type: 3}
+      propertyPath: species
+      value: 
+      objectReference: {fileID: 11400000, guid: 36566c397fca2404f98b4fc22b0f0aeb, type: 2}
     - target: {fileID: 941245390408605649, guid: 778b246c9ef440147b224206a4a0235b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

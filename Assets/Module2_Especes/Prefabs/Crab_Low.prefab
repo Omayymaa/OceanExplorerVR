@@ -62,7 +62,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 5ac9d2b01e6df834d9e0ed08a5d2582e, type: 3}
       propertyPath: m_Name
-      value: Crab_Rigged_Unity
+      value: Crab_Low
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 5ac9d2b01e6df834d9e0ed08a5d2582e, type: 3}
       propertyPath: m_TagString
@@ -87,6 +87,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 5ac9d2b01e6df834d9e0ed08a5d2582e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2877416669809926989}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 5ac9d2b01e6df834d9e0ed08a5d2582e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3918066715871720900}
   m_SourcePrefab: {fileID: 100100000, guid: 5ac9d2b01e6df834d9e0ed08a5d2582e, type: 3}
 --- !u!1 &6378828714148631789 stripped
 GameObject:
@@ -186,3 +189,18 @@ MonoBehaviour:
   clawAngle: 12
   idleSpeed: 1.5
   walkSpeed: 9
+--- !u!114 &3918066715871720900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6378828714148631789}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3564785fa0f744fb2a01f9c602d826, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalIdentity
+  species: {fileID: 11400000, guid: 90e69a6dfec0ffa4cbd3d7c70af3dd15, type: 2}
+  tailleCm: 0
+  poidsKg: 0

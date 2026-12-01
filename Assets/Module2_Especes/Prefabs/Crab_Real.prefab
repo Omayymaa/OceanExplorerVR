@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4857950996659353887}
   - component: {fileID: 6809214539503465975}
   - component: {fileID: 1602219849804121071}
+  - component: {fileID: 1837704137395639393}
   m_Layer: 0
   m_Name: Crab_Real
   m_TagString: Crab
@@ -111,6 +112,21 @@ MonoBehaviour:
   waitTime: 2
   minXZ: {x: 5, y: 5}
   maxXZ: {x: 95, y: 95}
+--- !u!114 &1837704137395639393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840946921741325816}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3564785fa0f744fb2a01f9c602d826, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalIdentity
+  species: {fileID: 11400000, guid: 3e5f44fd3a380334a8d778c582ae89de, type: 2}
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1001 &6205554451523042098
 PrefabInstance:
   m_ObjectHideFlags: 0

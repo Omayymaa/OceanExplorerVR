@@ -375,6 +375,7 @@ GameObject:
   - component: {fileID: 2573613843305833250}
   - component: {fileID: 2957192291793000627}
   - component: {fileID: 2158850770266001891}
+  - component: {fileID: 5980123504118032014}
   m_Layer: 0
   m_Name: Turtle
   m_TagString: Species
@@ -539,6 +540,21 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &5980123504118032014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3467937418678542593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3564785fa0f744fb2a01f9c602d826, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalIdentity
+  species: {fileID: 11400000, guid: ef0b70c10a3963645992949d6b6856ad, type: 2}
+  tailleCm: 0
+  poidsKg: 0
 --- !u!1 &4989306362058538428
 GameObject:
   m_ObjectHideFlags: 0
