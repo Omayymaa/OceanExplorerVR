@@ -51,7 +51,7 @@ Clavier (positions physiques, donc Z/Q/S/D sur AZERTY) : `E` moteur · `Z`/`S` c
 * **Poly Haven** (https://polyhaven.com) — textures et modèles 3D, licence **CC0** (domaine public). Dossier `ThirdParty/PolyHaven`.
 * **Microsoft Rocketbox Avatar Library** (https://github.com/microsoft/Microsoft-Rocketbox) — personnages *Pilot_Male_02* (capitaine) et *Pilot_Female_01* (pilote), licence **MIT**. Dossier `ThirdParty/Rocketbox` (licence incluse).
 
-## Proposition pour les 3 séances
+## Proposition pour les 3 séance
 1. **10 novembre** — Navigation et physique : flottaison sur les vagues, moteur/manette/barre, collisions (rochers, jetée, bouées) et triggers (zones de vitesse, portes). Montrer la vue extérieure (`C`) et les dégâts de coque.
 2. **27 novembre** — Cabine, tableau de bord et agents : boutons cliquables, écrans GPS/radar/moteur, le capitaine qui donne les ordres à la voix et le pilote qui répète et exécute (mode démonstration `G`).
 3. **29 décembre** — Mission complète avec voix ElevenLabs, score, et intégration avec les autres parties du groupe (environnement sous-marin, pollution, pêche).
