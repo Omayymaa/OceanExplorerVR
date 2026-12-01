@@ -47,7 +47,7 @@ Clavier (positions physiques, donc Z/Q/S/D sur AZERTY) : `E` moteur · `Z`/`S` c
 * Plateforme de plongée avec échelle, garde-corps, bouées couronnes, défenses, guindeau et ancre à l'avant.
 * Construit dans `Editor/BuilderResearch.cs` (équipement) et `Editor/BuilderBoat.cs` (coque, cabine, physique).
 
-## Crédits
+## Crédits : et
 * **Poly Haven** (https://polyhaven.com) — textures et modèles 3D, licence **CC0** (domaine public). Dossier `ThirdParty/PolyHaven`.
 * **Microsoft Rocketbox Avatar Library** (https://github.com/microsoft/Microsoft-Rocketbox) — personnages *Pilot_Male_02* (capitaine) et *Pilot_Female_01* (pilote), licence **MIT**. Dossier `ThirdParty/Rocketbox` (licence incluse).
 
