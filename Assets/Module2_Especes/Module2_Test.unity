@@ -237,6 +237,7 @@ GameObject:
   - component: {fileID: 95051149}
   - component: {fileID: 95051150}
   - component: {fileID: 95051151}
+  - component: {fileID: 95051152}
   m_Layer: 0
   m_Name: Diver
   m_TagString: Untagged
@@ -470,7 +471,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 95051136}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a52f43ecd3b276489c39ddec219f292, type: 3}
   m_Name: 
@@ -610,6 +611,28 @@ MonoBehaviour:
   leftHand: {fileID: 0}
   rightHand: {fileID: 0}
   onlyInSimulator: 1
+--- !u!114 &95051152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 95051136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eae566c7d923180449795bbfe8ae3e0d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_Ambience
+  rumbleVolume: 0.25
+  bubbleVolume: 0.35
+  breathVolume: 0.3
+  bubbleMinDelay: 1.5
+  bubbleMaxDelay: 5
+  bubbleRadius: 0.7
+  breathing: 1
+  calmPause: 1.8
+  effortPause: 0.5
+  effortSpeed: 1.5
 --- !u!1 &104385763
 GameObject:
   m_ObjectHideFlags: 0
@@ -2921,6 +2944,7 @@ MonoBehaviour:
   subtitleText: {fileID: 261193089}
   volume: 1
   playWelcomeOnStart: 1
+  showSubtitles: 0
 --- !u!4 &531018959
 Transform:
   m_ObjectHideFlags: 0
