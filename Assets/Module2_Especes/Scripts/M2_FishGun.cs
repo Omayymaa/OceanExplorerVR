@@ -379,7 +379,9 @@ namespace OceanExplorer.Module2
                     // Capture : l'animal disparaît et le compteur augmente
                     string nom = data.nom;
                     float taille = data.taille;
-                    M2_Quiz.OnCatch(identity != null ? identity.species : null);   // AJOUT QUIZ : lance le quiz sur l'espèce pêchée
+                    // Lance le quiz sur l'espèce pêchée : poisson, ou crabe / tortue selon leur fiche
+                    if (animal != null && animal.species != null) M2_Quiz.OnCatch(animal.species);
+                    else M2_Quiz.OnCatch(identity != null ? identity.species : null);
                     Destroy(data.gameObject);
                     caught++;
                     UpdateCounter();

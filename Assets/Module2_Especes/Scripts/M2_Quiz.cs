@@ -54,6 +54,7 @@ namespace OceanExplorer.Module2
 
         Question current;                   // Question en cours
         M2_FishSpecies pending;             // Espèce pêchée (sujet de la question)
+        M2_AnimalSpecies pendingAnimal;     // Crabe ou tortue pêché (sujet de la question), sinon null
         float stateUntil;                   // Fin de l'état en cours
         float askedAt;                      // Moment où la question est apparue
         int score, total;                   // Score du quiz
@@ -132,6 +133,12 @@ namespace OceanExplorer.Module2
             if (Instance != null) Instance.Queue(species);
         }
 
+        // Appelé par M2_FishGun quand un crabe ou une tortue est pêché
+        public static void OnCatch(M2_AnimalSpecies animal)
+        {
+            if (Instance != null) Instance.QueueAnimal(animal);
+        }
+
         // TEST : clic droit sur le titre du composant (en Play) -> "Tester le quiz maintenant"
         [ContextMenu("Tester le quiz maintenant")]
         void TestNow()
@@ -145,6 +152,16 @@ namespace OceanExplorer.Module2
         {
             if (state == State.Asking || state == State.Result) return;   // Un quiz est déjà en cours
             pending = species;
+            pendingAnimal = null;
+            state = State.Waiting;
+        }
+
+        // Une prise de crabe ou de tortue : la question portera sur cet animal
+        void QueueAnimal(M2_AnimalSpecies animal)
+        {
+            if (state == State.Asking || state == State.Result) return;   // Un quiz est déjà en cours
+            pending = null;
+            pendingAnimal = animal;
             state = State.Waiting;
         }
 
@@ -185,7 +202,7 @@ namespace OceanExplorer.Module2
         void StartQuestion()
         {
             ResolveRefs();
-            current = BuildQuestion(pending);
+            current = pendingAnimal != null ? BuildAnimalQuestion(pendingAnimal) : BuildQuestion(pending);
             SetTabletVisible(false);           // La tablette se cache pendant le quiz
 
             // Place le panneau devant les yeux, plus haut que les manettes, tourné vers le joueur
@@ -473,6 +490,78 @@ namespace OceanExplorer.Module2
             if (low <= 0 || high == min) return null;
             return MakeQuestion("Quelle est la taille minimale de pêche de " + sp.nomCommun + " ?",
                                 min + " cm", low + " cm", high + " cm");
+        }
+
+        // ---------- Questions sur les crabes et les tortues ----------
+
+        // Mauvaises réponses de secours (si les autres animaux présents n'en fournissent pas assez)
+        static readonly string[] otherRegimes = {
+            "Herbivore strict (algues)", "Carnivore (poissons)", "Filtreur (plancton)", "Charognard (animaux morts)" };
+        static readonly string[] otherHabitats = {
+            "Eaux froides polaires", "Grands fonds sans lumière", "Eau douce des rivières", "Plages de sable en surface" };
+        static readonly string[] otherDepths = { "100 - 500 m", "0 - 1 m", "2000 m et plus", "50 - 100 m" };
+
+        Question BuildAnimalQuestion(M2_AnimalSpecies a)
+        {
+            if (a == null) return GenericQuestion();
+
+            // Essaie les types de questions dans un ordre aléatoire
+            var types = new List<int> { 0, 1, 2, 3, 4 }.OrderBy(_ => UnityEngine.Random.value).ToList();
+            foreach (int t in types)
+            {
+                Question q = null;
+                string nom = a.nomCommun;
+                if (t == 0) q = AnimalTextQuestion(a, "Que mange " + nom + " ?", x => x.regime, otherRegimes);
+                else if (t == 1) q = AnimalTextQuestion(a, "Où vit " + nom + " ?", x => x.habitat, otherHabitats);
+                else if (t == 2) q = AnimalTextQuestion(a, "À quelle profondeur vit " + nom + " ?", x => x.profondeur, otherDepths);
+                else if (t == 3) q = AnimalSizeQuestion(a);
+                else q = AnimalProtectionQuestion(a);
+                if (q != null) return q;
+            }
+            return GenericQuestion();
+        }
+
+        // Réponse texte : les mauvaises réponses viennent d'autres animaux présents, sinon d'une liste de secours
+        Question AnimalTextQuestion(M2_AnimalSpecies a, string text, Func<M2_AnimalSpecies, string> getter, string[] fallback)
+        {
+            string correct = getter(a);
+            if (string.IsNullOrWhiteSpace(correct)) return null;
+
+            var wrong = FindObjectsByType<M2_AnimalIdentity>(FindObjectsSortMode.None)
+                .Select(x => x.species).Where(s => s != null && s != a)
+                .Select(getter).Where(v => !string.IsNullOrWhiteSpace(v) && !v.Equals(correct, StringComparison.OrdinalIgnoreCase))
+                .Distinct().OrderBy(_ => UnityEngine.Random.value).Take(2).ToList();
+
+            // Complète avec la liste de secours s'il manque des réponses
+            foreach (string f in fallback.OrderBy(_ => UnityEngine.Random.value))
+            {
+                if (wrong.Count >= 2) break;
+                if (!f.Equals(correct, StringComparison.OrdinalIgnoreCase) && !wrong.Contains(f)) wrong.Add(f);
+            }
+            if (wrong.Count < 2) return null;
+            return MakeQuestion(text, correct, wrong[0], wrong[1]);
+        }
+
+        // Taille minimale de capture (crabes), sinon taille maximale (tortues)
+        Question AnimalSizeQuestion(M2_AnimalSpecies a)
+        {
+            if (a.tailleMinPecheCm <= 0f) return null;
+            int min = Mathf.RoundToInt(a.tailleMinPecheCm);
+            int low = Mathf.Max(1, Mathf.RoundToInt(min * 0.6f));
+            int high = Mathf.RoundToInt(min * 1.5f) + 1;
+            if (low == min) low = min - 1;
+            if (low <= 0 || high == min) return null;
+            return MakeQuestion("Quelle est la taille minimale de pêche de " + a.nomCommun + " ?",
+                                min + " cm", low + " cm", high + " cm");
+        }
+
+        // Protection : vrai pour une espèce protégée, faux sinon
+        Question AnimalProtectionQuestion(M2_AnimalSpecies a)
+        {
+            string yes = "Oui, elle est protégée";
+            string no = "Non, on peut la pêcher";
+            string maybe = "Seulement la nuit";
+            return MakeQuestion("L'espèce " + a.nomCommun + " est-elle protégée ?", a.protege ? yes : no, a.protege ? no : yes, maybe);
         }
 
         // Questions générales (crabes, ou si les données manquent)

@@ -16,7 +16,8 @@ namespace OceanExplorer.Module2
     }
 
     // Audio guide : joue une voix. Les sous-titres sont désactivés par défaut (audio seul).
-    // Touche G : couper / réactiver.
+    // Manette gauche : bouton X = couper / réactiver le guide, bouton Y = répéter le dernier message.
+    // (Touche G et touche H du clavier pour les tests au simulateur.)
     public class M2_AudioGuide : MonoBehaviour
     {
         public static M2_AudioGuide Instance;   // Accès facile depuis les autres scripts
@@ -32,10 +33,28 @@ namespace OceanExplorer.Module2
 
         AudioSource source;                     // Lecteur audio du guide
         bool guideOn = true;                    // Guide actif ou coupé
+        string lastId;                          // Dernière étape jouée (pour la répéter)
+        InputAction toggleAction;               // Bouton X (gauche) ou touche G : couper / réactiver
+        InputAction replayAction;               // Bouton Y (gauche) ou touche H : répéter
         Coroutine subtitleRoutine;              // Pour effacer le sous-titre
         readonly HashSet<string> playedOnce = new HashSet<string>();   // Étapes déjà jouées via PlayOnce
 
-        void Awake() { Instance = this; }
+        void Awake()
+        {
+            Instance = this;
+
+            // Boutons de la manette gauche (aucun clavier nécessaire en vrai casque)
+            toggleAction = new InputAction("GuideToggle", InputActionType.Button);
+            toggleAction.AddBinding("<XRController>{LeftHand}/primaryButton");     // Bouton X
+            toggleAction.AddBinding("<Keyboard>/g");                               // Secours simulateur
+
+            replayAction = new InputAction("GuideReplay", InputActionType.Button);
+            replayAction.AddBinding("<XRController>{LeftHand}/secondaryButton");   // Bouton Y
+            replayAction.AddBinding("<Keyboard>/h");                               // Secours simulateur
+        }
+
+        void OnEnable() { toggleAction.Enable(); replayAction.Enable(); }
+        void OnDisable() { toggleAction.Disable(); replayAction.Disable(); }
 
         void Start()
         {
@@ -56,12 +75,18 @@ namespace OceanExplorer.Module2
 
         void Update()
         {
-            // Touche G : coupe ou réactive le guide
-            var kb = Keyboard.current;
-            if (kb != null && kb.gKey.wasPressedThisFrame)
+            // Bouton X (ou G) : coupe ou réactive le guide
+            if (toggleAction.WasPressedThisFrame())
             {
                 guideOn = !guideOn;
                 if (!guideOn) Stop();
+            }
+
+            // Bouton Y (ou H) : répète le dernier message (réactive le guide si besoin)
+            if (replayAction.WasPressedThisFrame() && !string.IsNullOrEmpty(lastId))
+            {
+                guideOn = true;
+                Play(lastId);
             }
         }
 
@@ -74,6 +99,7 @@ namespace OceanExplorer.Module2
                 if (s.id != id) continue;
 
                 Stop();   // Arrête la voix précédente
+                lastId = id;   // On mémorise l'étape pour pouvoir la répéter
                 if (s.clip != null)
                 {
                     source.clip = s.clip;
