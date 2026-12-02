@@ -13452,7 +13452,7 @@ MonoBehaviour:
   - {fileID: 1840946921741325816, guid: 1b8bf38a9f952d54798b18002c0c0e08, type: 3}
   turtlePrefabs:
   - {fileID: 8724864798623519679, guid: 31cb0dfcf0457c844b87e82bf4fea6b7, type: 3}
-  fishCount: 200
+  fishCount: 400
   crabCount: 35
   turtleCount: 15
   areaMin: {x: -90, y: 12, z: -90}
