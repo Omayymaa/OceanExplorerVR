@@ -112,6 +112,7 @@ Material:
     - _LeftRightFrequency: 0.878
     - _LeftRightSpeed: 4.86
     - _Metallic: 0
+    - _MovementOnAxisX: 0
     - _NormalStrength: 1
     - _OcclusionStrength: 1
     - _Parallax: 0.005
@@ -124,7 +125,7 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
-    - _SwimDistance: 0.2
+    - _SwimDistance: 0.4
     - _SwimSpeed: 6
     - _SwimWavelength: -8.84
     - _WobbleFrequency: 0.2
