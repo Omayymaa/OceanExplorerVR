@@ -41,6 +41,14 @@ namespace OceanExplorer.Module2
         public float maxRise = 10f;              // Hauteur maximale au-dessus du point de départ (mètres)
         public float maxDive = 10f;              // Profondeur maximale sous le point de départ (mètres)
 
+        [Header("Zone de nage (limites du monde)")]
+        [Tooltip("Si coché, le plongeur ne peut pas sortir de la zone du récif.")]
+        public bool limitArea = true;
+        [Tooltip("Coin minimum de la zone (X, Z), en mètres du monde.")]
+        public Vector2 areaMinXZ = new Vector2(14f, 14f);
+        [Tooltip("Coin maximum de la zone (X, Z), en mètres du monde.")]
+        public Vector2 areaMaxXZ = new Vector2(86f, 86f);
+
         // Vitesse actuelle (lecture seule, utile pour d'autres scripts : bulles, sons...)
         public Vector3 Velocity => velocity;
 
@@ -121,6 +129,17 @@ namespace OceanExplorer.Module2
                 p.y = clamped;
                 transform.position = p;
                 velocity.y = 0f;
+            }
+
+            // Limites horizontales : on reste dans la zone du récif (on glisse le long du bord)
+            if (limitArea)
+            {
+                p = transform.position;
+                float cx = Mathf.Clamp(p.x, areaMinXZ.x, areaMaxXZ.x);
+                float cz = Mathf.Clamp(p.z, areaMinXZ.y, areaMaxXZ.y);
+                if (!Mathf.Approximately(cx, p.x)) { p.x = cx; velocity.x = 0f; }
+                if (!Mathf.Approximately(cz, p.z)) { p.z = cz; velocity.z = 0f; }
+                transform.position = p;
             }
         }
 
