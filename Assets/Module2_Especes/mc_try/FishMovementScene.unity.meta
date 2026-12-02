@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 65669622cc0c58b4ca63b3c99e0b6262
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 400006
+  packageName: Fish Shader Animation
+  packageVersion: 0.9
+  assetPath: Assets/mc_try/FishMovementScene.unity
+  uploadId: 974624

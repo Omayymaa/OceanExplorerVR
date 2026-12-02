@@ -13415,6 +13415,8 @@ MonoBehaviour:
   - {fileID: 3940509100510069911, guid: 4221a3ebcf0f5db4bbe2392c9c9e6651, type: 3}
   - {fileID: 3940509100510069911, guid: c87f09ebea9788849a8a1ed2cc84f289, type: 3}
   - {fileID: 3940509100510069911, guid: a4d86728de846394a9daf595f71f6b20, type: 3}
+  - {fileID: 3940509100510069911, guid: c96a1624e40e47a419f9f0bf74af42e4, type: 3}
+  - {fileID: 3940509100510069911, guid: c187d992b4c6fdb4caf657d6b786ab15, type: 3}
   crabPrefabs:
   - {fileID: 1840946921741325816, guid: 1b8bf38a9f952d54798b18002c0c0e08, type: 3}
   turtlePrefabs:

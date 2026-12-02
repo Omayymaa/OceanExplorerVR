@@ -356,7 +356,7 @@ namespace OceanExplorer.Module2
                         return;
                     }
 
-                    // Règles biologiques : juvénile, trop petit ou protégé selon la fiche espèce
+                    // Règles biologiques des poissons : juvénile, trop petit ou protégé selon la fiche espèce
                     var identity = data.GetComponentInParent<M2_FishIdentity>();
                     if (identity != null && !identity.IsCatchable)
                     {
@@ -364,6 +364,16 @@ namespace OceanExplorer.Module2
                              + " (" + identity.tailleCm.ToString("0") + " cm)</size>",
                              protectedColor);
                         return;   // Le poisson n'est pas pêché
+                    }
+
+                    // Règles biologiques des crabes : sous la taille minimale selon la fiche espèce
+                    var animal = data.GetComponentInParent<M2_AnimalIdentity>();
+                    if (animal != null && !animal.IsCatchable)
+                    {
+                        Show("<b>" + data.nom + " : relâché</b>\n<size=70%>" + animal.RefusalReason
+                             + " (" + animal.tailleCm.ToString("0") + " cm)</size>",
+                             protectedColor);
+                        return;   // Le crabe n'est pas pêché
                     }
 
                     // Capture : l'animal disparaît et le compteur augmente
