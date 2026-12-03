@@ -12239,7 +12239,7 @@ GameObject:
   - component: {fileID: 1625134485}
   - component: {fileID: 1625134484}
   m_Layer: 0
-  m_Name: Terrain_(0.00, 10.00, 300.00)
+  m_Name: XR Interaction Simulator
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -14262,7 +14262,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!81 &1986436575
 AudioListener:
   m_ObjectHideFlags: 0
