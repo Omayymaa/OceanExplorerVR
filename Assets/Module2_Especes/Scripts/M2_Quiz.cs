@@ -5,6 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.UI;   // TrackedDeviceGraphicRaycaster (interface XRI en World Space)
 
 namespace OceanExplorer.Module2
 {
@@ -23,9 +24,19 @@ namespace OceanExplorer.Module2
         public float inputDelay = 0.4f;       // Délai avant d'accepter une réponse (évite un double appui)
 
         [Header("Panneau dans l'espace")]
-        public float panelDistance = 1.1f;    // Distance devant les yeux (mètres)
-        public float panelWidth = 0.7f;       // Largeur du panneau (mètres)
-        public float panelRaise = 0.25f;      // Hauteur au-dessus des yeux (mètres) : évite que les manettes cachent le quiz
+        public float quizDistance = 2.0f;    // Distance devant les yeux (mètres) : le panneau flotte dans la scène
+        public float quizRaise = 0.1f;       // Hauteur au-dessus des yeux (mètres)
+
+        [Header("Canvas de la scène (optionnel)")]
+        [Tooltip("Le Canvas World Space du quiz, visible dans la Hierarchy. Vide = le script le crée tout seul au lancement.")]
+        public RectTransform quizPanel;
+
+        [Header("Interface XRI (World Space)")]
+        [Tooltip("Coché : les réponses sont de vrais boutons UI, utilisables avec le rayon des manettes (XR UI Input Module).")]
+        public bool show3DFrame = false;     // Cadre 3D derrière le Canvas (désactivé : cartes arrondies)
+        public bool xriUi = true;
+        [Tooltip("Coché : le point blanc et la gâchette marchent aussi (secours). Décoche pour tester seulement l'UI XRI.")]
+        public bool useCursorFallback = false;
 
         [Header("Tablette")]
         [Tooltip("Objet 'Tablet_Holder' à cacher pendant le quiz. Auto-détecté si vide.")]
@@ -46,7 +57,8 @@ namespace OceanExplorer.Module2
         // Une question : texte, 3 réponses, index de la bonne
         class Question { public string text; public string[] answers = new string[3]; public int correct; }
 
-        const float W = 640f, H = 420f;                  // Taille du panneau (pixels)
+        const float W = 1100f, H = 560f;                 // Taille du Canvas (pixels)
+        const float widthMeters = 1.5f;                  // Largeur réelle du Canvas dans l'eau (mètres)
         static readonly Color btnColor = new Color(0.08f, 0.20f, 0.32f);        // Bouton normal
         static readonly Color btnHover = new Color(0.12f, 0.45f, 0.65f);        // Bouton visé
         static readonly Color btnGood = new Color(0.15f, 0.60f, 0.30f);         // Bonne réponse
@@ -71,11 +83,21 @@ namespace OceanExplorer.Module2
 
         // Éléments du panneau
         Canvas canvas;
+        GameObject frame3D;                 // Cadre 3D derrière le panneau : le quiz devient un objet dans l'espace
+        LineRenderer rayR, rayL;            // Rayons visibles des manettes pendant le quiz
         RectTransform panel;
         TMP_Text titleText, questionText;
         readonly Image[] buttons = new Image[3];
         readonly TMP_Text[] buttonTexts = new TMP_Text[3];
         RectTransform cursor;               // Le point de visée (unique)
+
+        // État de l'interface XRI : bouton survolé et bouton cliqué (-1 = aucun)
+        int hoverNow = -1;                  // Carte visée (pour l'animation de survol)
+        readonly Vector3[] basePos = new Vector3[3];        // Pose de repos des cartes de réponse
+        readonly Quaternion[] baseRot = new Quaternion[3];
+        static Sprite roundedSprite;        // Rectangle à coins arrondis (créé par le code)
+        int uiHover = -1;
+        int uiClicked = -1;
 
         void Awake()
         {
@@ -86,7 +108,8 @@ namespace OceanExplorer.Module2
             leftTrigger.AddBinding("<XRController>{LeftHand}/triggerPressed");
             leftTrigger.AddBinding("<XRController>{LeftHand}/trigger");
 
-            BuildPanel();
+            if (quizPanel == null) BuildHierarchy();   // Pas de Canvas dans la scène : on le crée
+            Bind();                                    // Branche le Canvas (celui de la scène ou celui créé)
             panel.gameObject.SetActive(false);
         }
 
@@ -175,6 +198,29 @@ namespace OceanExplorer.Module2
                 lastCaught = tablet.Caught;
             }
 
+            // Les cartes de réponse avancent vers le joueur quand elles sont visées (effet de profondeur)
+            for (int i = 0; i < 3; i++)
+            {
+                if (buttons[i] == null) continue;
+                bool up = state == State.Asking && i == hoverNow;
+                var t = buttons[i].rectTransform;
+                t.localPosition = Vector3.Lerp(t.localPosition, basePos[i] + new Vector3(0f, 0f, up ? -50f : 0f), Time.deltaTime * 12f);
+                t.localScale = Vector3.Lerp(t.localScale, Vector3.one * (up ? 1.07f : 1f), Time.deltaTime * 12f);
+            }
+
+            // Le cadre 3D suit le panneau (légèrement derrière lui)
+            if (frame3D != null && panel != null)
+            {
+                frame3D.SetActive(panel.gameObject.activeSelf);
+                frame3D.transform.SetPositionAndRotation(panel.position + panel.forward * 0.035f, panel.rotation);
+            }
+
+            if (state != State.Asking)
+            {
+                if (rayR != null) rayR.enabled = false;
+                if (rayL != null) rayL.enabled = false;
+            }
+
             switch (state)
             {
                 case State.Waiting:
@@ -213,7 +259,7 @@ namespace OceanExplorer.Module2
                 Vector3 fwd = cam.forward; fwd.y = 0f;
                 if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
                 fwd.Normalize();
-                panel.position = cam.position + fwd * panelDistance + Vector3.up * panelRaise;
+                panel.position = cam.position + fwd * quizDistance + Vector3.up * quizRaise;
                 panel.rotation = Quaternion.LookRotation(fwd, Vector3.up);   // Face lisible par le joueur
             }
 
@@ -223,6 +269,8 @@ namespace OceanExplorer.Module2
                 buttonTexts[i].text = "<b>" + "ABC"[i] + "</b>   " + current.answers[i];
                 buttons[i].color = btnColor;
             }
+            uiHover = -1;
+            uiClicked = -1;
             cursor.gameObject.SetActive(false);
             hasPrevR = hasPrevL = false;
             activeRight = true;
@@ -238,6 +286,9 @@ namespace OceanExplorer.Module2
             // Position visée par chaque manette sur le panneau
             bool okR = Aim(rightHand, out Vector3 worldR, out Vector2 localR);
             bool okL = Aim(leftHand, out Vector3 worldL, out Vector2 localL);
+
+            DrawRay(rayR, rightHand, okR, worldR);
+            DrawRay(rayL, leftHand, okL, worldL);
 
             // Mouvement de chaque point depuis l'image précédente
             float moveR = (okR && hasPrevR) ? Vector2.Distance(localR, prevLocalR) : 0f;
@@ -263,19 +314,40 @@ namespace OceanExplorer.Module2
 
             int hover = -1;
             bool visible = ok && Mathf.Abs(local.x) <= W * 0.5f + 60f && Mathf.Abs(local.y) <= H * 0.5f + 60f;
-            cursor.gameObject.SetActive(visible);
+            cursor.gameObject.SetActive(visible && (!xriUi || useCursorFallback));   // Point blanc seulement en mode secours
             if (visible)
             {
                 cursor.localPosition = new Vector3(local.x, local.y, 0f);
                 hover = ButtonAt(world);
             }
 
+            // Interface XRI : le bouton survolé par le rayon d'une manette a la priorité sur le point blanc
+            if (xriUi && uiHover >= 0) hover = uiHover;
+            if (xriUi && !useCursorFallback && uiHover < 0) hover = -1;
+
+            hoverNow = hover;
+
             // Couleur des boutons : visé = éclairé
             for (int i = 0; i < 3; i++)
                 buttons[i].color = (i == hover) ? btnHover : btnColor;
 
-            // Réponse : gâchette ou clic de souris (simulateur) sur le bouton éclairé, après un court délai
-            if (Time.time - askedAt >= inputDelay && (rightPressed || leftPressed || mouseClick) && hover >= 0)
+            // Réponse par clic sur un vrai bouton UI (rayon XRI + gâchette)
+            if (xriUi && uiClicked >= 0)
+            {
+                Answer(uiClicked);
+                return;
+            }
+
+            // Réponse validée : réponse visée par le rayon XRI + gâchette (ou clic simulé)
+            if (xriUi && uiHover >= 0 && Time.time - askedAt >= inputDelay && (rightPressed || leftPressed || mouseClick))
+            {
+                Answer(uiHover);
+                return;
+            }
+
+            // Réponse de secours : gâchette ou clic de souris (simulateur) sur le bouton éclairé, après un court délai
+            bool fallback = !xriUi || useCursorFallback;
+            if (fallback && Time.time - askedAt >= inputDelay && (rightPressed || leftPressed || mouseClick) && hover >= 0)
             {
                 Answer(hover);
                 return;
@@ -328,13 +400,24 @@ namespace OceanExplorer.Module2
             return best;
         }
 
+        // Clic sur un bouton UI : pris en compte après un court délai (évite un double appui)
+        void OnUiClick(int index)
+        {
+            if (state != State.Asking) return;
+            if (Time.time - askedAt < inputDelay) return;
+            uiClicked = index;
+        }
+
         // Vérifie la réponse (-1 = temps écoulé) et affiche le résultat
         void Answer(int choice)
         {
+            uiHover = -1;
+            uiClicked = -1;
             total++;
             bool good = choice == current.correct;
             if (good) score++;
 
+            hoverNow = -1;
             cursor.gameObject.SetActive(false);
 
             // Bonne réponse en vert, mauvaise réponse choisie en rouge
@@ -352,34 +435,155 @@ namespace OceanExplorer.Module2
 
         // ---------- Construction du panneau (par le code) ----------
 
-        void BuildPanel()
+        // Crée un cadre 3D (plaque épaisse + liseré lumineux) placé derrière le panneau
+        GameObject MakeFrame3D()
+        {
+            var root = new GameObject("Quiz_Frame3D");
+            float w = panel.localScale.x * W, h = panel.localScale.x * H;   // Taille réelle du Canvas (mètres)
+            Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
+            if (sh == null) sh = Shader.Find("Sprites/Default");
+
+            // Liseré cyan (un peu plus grand) et plaque sombre épaisse
+            MakeSlab(root.transform, "Rim", new Vector3(w + 0.05f, h + 0.05f, 0.03f), new Color(0.2f, 0.75f, 1f), sh);
+            MakeSlab(root.transform, "Plate", new Vector3(w + 0.03f, h + 0.03f, 0.05f), new Color(0.03f, 0.06f, 0.12f), sh);
+            root.SetActive(false);
+            return root;
+        }
+
+        void MakeSlab(Transform parent, string name, Vector3 size, Color color, Shader sh)
+        {
+            var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            c.name = name;
+            Destroy(c.GetComponent<Collider>());   // Pas de collision : le rayon XRI doit atteindre l'UI
+            c.transform.SetParent(parent, false);
+            c.transform.localScale = size;
+            var m = new Material(sh); m.color = color;
+            c.GetComponent<Renderer>().material = m;
+        }
+
+        // Crée un rayon visible (fin trait cyan) pour une manette
+        LineRenderer MakeRay(string name)
+        {
+            var go = new GameObject(name);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.positionCount = 2;
+            lr.useWorldSpace = true;
+            lr.startWidth = 0.006f; lr.endWidth = 0.003f;
+            lr.material = new Material(Shader.Find("Sprites/Default"));
+            lr.startColor = new Color(0.4f, 0.9f, 1f, 0.9f);
+            lr.endColor = new Color(0.4f, 0.9f, 1f, 0.5f);
+            lr.enabled = false;
+            return lr;
+        }
+
+        // Dessine le rayon d'une manette : jusqu'au panneau si elle le vise, sinon 3 m devant
+        void DrawRay(LineRenderer lr, Transform hand, bool hit, Vector3 world)
+        {
+            if (lr == null || hand == null) return;
+            lr.enabled = true;
+            lr.SetPosition(0, hand.position);
+            lr.SetPosition(1, hit ? world : hand.position + hand.forward * 3f);
+        }
+
+        // Crée le Canvas World Space complet (Canvas, cadre, textes, 3 boutons, point de visée)
+        void BuildHierarchy()
         {
             var go = new GameObject("Quiz_Panel", typeof(RectTransform));
             canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             panel = (RectTransform)go.transform;
             panel.sizeDelta = new Vector2(W, H);
-            panel.localScale = Vector3.one * (panelWidth / W);   // Largeur voulue en mètres
+            panel.localScale = Vector3.one * (widthMeters / W);   // Largeur voulue en mètres
+            quizPanel = panel;
 
-            // Cadre bleu puis fond sombre
-            MakeImage("Border", panel, 0f, 0f, 1f, 1f, 0f, new Color(0.3f, 0.75f, 1f));
-            MakeImage("Background", panel, 0f, 0f, 1f, 1f, 4f, new Color(0.03f, 0.08f, 0.14f));
+            // Le Canvas reçoit les rayons des manettes (XR UI Input Module)
+            go.AddComponent<TrackedDeviceGraphicRaycaster>();
 
-            // Titre, question
-            titleText = MakeText("Title", panel, 0.04f, 0.88f, 0.96f, 0.98f, 28, TextAlignmentOptions.MidlineLeft, new Color(0.5f, 0.85f, 1f));
-            questionText = MakeText("Question", panel, 0.04f, 0.58f, 0.96f, 0.88f, 30, TextAlignmentOptions.MidlineLeft, Color.white);
+            // Carte de la question (en haut) : titre + question
+            var qCard = MakeImage("QuestionCard", panel, 0.04f, 0.50f, 0.96f, 0.98f, 0f, new Color(0.03f, 0.08f, 0.14f, 0.94f));
+            MakeText("Title", qCard.transform, 0.04f, 0.74f, 0.96f, 0.98f, 34, TextAlignmentOptions.MidlineLeft, new Color(0.5f, 0.85f, 1f));
+            MakeText("Question", qCard.transform, 0.04f, 0.08f, 0.96f, 0.76f, 46, TextAlignmentOptions.Center, Color.white);
 
-            // 3 boutons de réponse
-            float[] top = { 0.54f, 0.37f, 0.20f };
+            // 3 cartes de réponse côte à côte, en arc autour du joueur (vrais Button UI + relais de survol)
+            float[] x0 = { 0.03f, 0.35f, 0.67f };
             for (int i = 0; i < 3; i++)
             {
-                buttons[i] = MakeImage("Answer_" + "ABC"[i], panel, 0.04f, top[i] - 0.14f, 0.96f, top[i], 0f, btnColor);
-                buttonTexts[i] = MakeText("Label", buttons[i].transform, 0.03f, 0f, 0.97f, 1f, 26, TextAlignmentOptions.MidlineLeft, Color.white);
+                var img = MakeImage("Answer_" + "ABC"[i], panel, x0[i], 0.02f, x0[i] + 0.30f, 0.44f, 0f, btnColor);
+                MakeText("Label", img.transform, 0.06f, 0.06f, 0.94f, 0.94f, 34, TextAlignmentOptions.Center, Color.white);
+                img.raycastTarget = true;   // Cible du rayon des manettes
+                var btn = img.gameObject.AddComponent<Button>();
+                btn.targetGraphic = img;
+                btn.transition = Selectable.Transition.None;   // La couleur est gérée par M2_Quiz
+                img.gameObject.AddComponent<M2_QuizButton>();
+
+                // Arc : les cartes de côté se tournent vers le joueur et avancent un peu
+                if (i == 0) { img.rectTransform.localEulerAngles = new Vector3(0f, -14f, 0f); img.rectTransform.localPosition += new Vector3(0f, 0f, -40f); }
+                if (i == 2) { img.rectTransform.localEulerAngles = new Vector3(0f, 14f, 0f); img.rectTransform.localPosition += new Vector3(0f, 0f, -40f); }
             }
 
             // Point de visée (créé en dernier = affiché au-dessus de tout)
-            cursor = MakeCursor("Cursor");
+            MakeCursor("Cursor");
         }
+
+        // Retrouve les éléments du Canvas par leur nom et branche les clics et le survol
+        void Bind()
+        {
+            panel = quizPanel;
+            canvas = panel.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            if (panel.GetComponent<TrackedDeviceGraphicRaycaster>() == null) panel.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>();
+
+            titleText = panel.Find("QuestionCard/Title").GetComponent<TMP_Text>();
+            questionText = panel.Find("QuestionCard/Question").GetComponent<TMP_Text>();
+            cursor = (RectTransform)panel.Find("Cursor");
+
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                var t = panel.Find("Answer_" + "ABC"[i]);
+                buttons[i] = t.GetComponent<Image>();
+                buttonTexts[i] = t.Find("Label").GetComponent<TMP_Text>();
+                buttons[i].raycastTarget = true;
+                basePos[i] = t.localPosition;      // Pose de repos de la carte
+                baseRot[i] = t.localRotation;
+
+                var btn = t.GetComponent<Button>();
+                if (btn == null) btn = t.gameObject.AddComponent<Button>();
+                btn.transition = Selectable.Transition.None;
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(() => OnUiClick(idx));
+
+                var relay = t.GetComponent<M2_QuizButton>();
+                if (relay == null) relay = t.gameObject.AddComponent<M2_QuizButton>();
+                relay.onEnter = () => uiHover = idx;
+                relay.onExit = () => { if (uiHover == idx) uiHover = -1; };
+            }
+
+            // Cadre 3D et rayons visibles (créés au lancement)
+            if (show3DFrame) frame3D = MakeFrame3D();
+            rayR = MakeRay("Quiz_RayRight");
+            rayL = MakeRay("Quiz_RayLeft");
+        }
+
+#if UNITY_EDITOR
+        // Crée le Canvas du quiz dans la scène (visible dans la Hierarchy). À faire une seule fois, hors Play.
+        [ContextMenu("Créer le Canvas du quiz dans la scène")]
+        void CreateCanvasInScene()
+        {
+            if (Application.isPlaying) { Debug.LogWarning("Arrête Play avant de créer le Canvas."); return; }
+            if (quizPanel != null) { Debug.LogWarning("Un Canvas est déjà assigné : supprime-le d'abord."); return; }
+
+            BuildHierarchy();
+            // Placé 2 m devant le Diver (il est repositionné devant le joueur à chaque quiz)
+            panel.position = transform.position + transform.forward * 2f;
+            UnityEditor.Undo.RegisterCreatedObjectUndo(panel.gameObject, "Créer le Canvas du quiz");
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+            UnityEditor.Selection.activeGameObject = panel.gameObject;
+            quizPanel = panel;
+            Debug.Log("Canvas du quiz créé : Quiz_Panel (Hierarchy). Enregistre la scène avec Ctrl+S.");
+        }
+#endif
 
         // Petit point blanc avec un contour sombre, centré sur le panneau
         RectTransform MakeCursor(string n)
@@ -407,6 +611,26 @@ namespace OceanExplorer.Module2
             return rt;
         }
 
+        // Crée une fois un sprite blanc à coins arrondis (étirable sans déformer les coins)
+        static Sprite RoundedSprite()
+        {
+            if (roundedSprite != null) return roundedSprite;
+            const int n = 64; const float r = 24f;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    // Distance au coin le plus proche : à l'intérieur du rayon = opaque
+                    float cx = Mathf.Clamp(x + 0.5f, r, n - r), cy = Mathf.Clamp(y + 0.5f, r, n - r);
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(r - d + 0.5f)));
+                }
+            tex.Apply();
+            roundedSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+            return roundedSprite;
+        }
+
         // Image de couleur unie qui remplit une zone (inset = marge en pixels)
         Image MakeImage(string n, Transform parent, float xMin, float yMin, float xMax, float yMax, float inset, Color color)
         {
@@ -418,6 +642,8 @@ namespace OceanExplorer.Module2
             rt.offsetMin = new Vector2(inset, inset);
             rt.offsetMax = new Vector2(-inset, -inset);
             var img = go.AddComponent<Image>();
+            img.sprite = RoundedSprite();          // Coins arrondis
+            img.type = Image.Type.Sliced;
             img.color = color;
             img.raycastTarget = false;
             return img;

@@ -79,6 +79,7 @@ namespace OceanExplorer.Module2
             if (quiz != quizShown)
             {
                 quizShown = quiz;
+                HideXriRays();                         // Pendant le quiz les rayons s'affichent, sinon ils sont cachés
                 if (quiz) HideToolsForQuiz();
                 else ApplyMode(false);                 // Fin du quiz : scanner de nouveau visible
             }
@@ -177,12 +178,13 @@ namespace OceanExplorer.Module2
         void HideRaysUnder(Transform root)
         {
             if (root == null) return;
+            bool showRays = M2_Quiz.Active;   // Les rayons des manettes sont visibles seulement pendant le quiz
 
             // Composants XRI qui dessinent les rayons (XRI 3 : XRInteractorLineVisual et CurveVisualController)
             foreach (var b in root.GetComponentsInChildren<Behaviour>(true))
             {
                 string n = b.GetType().Name;
-                if (n == "XRInteractorLineVisual" || n == "CurveVisualController") b.enabled = false;
+                if (n == "XRInteractorLineVisual" || n == "CurveVisualController") b.enabled = showRays;
             }
 
             // Toutes les lignes sous le contrôleur (sauf la traînée du harpon)
@@ -190,7 +192,7 @@ namespace OceanExplorer.Module2
             {
                 if (fishGun != null && lr == fishGun.tracer) continue;
                 if (fishGun != null && fishGun.gun != null && lr.transform.IsChildOf(fishGun.gun)) continue;
-                lr.enabled = false;
+                lr.enabled = showRays;
             }
         }
 
