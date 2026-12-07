@@ -209,11 +209,11 @@ public class HandClaw : MonoBehaviour
         if (!hasTarget) return;
 
         if (MarineStats.Full)
-            HUDMessage.ShowTimed("Réservoir plein", 0.15f);
+            HUDMessage.Secondary("Réservoir plein", 0.15f);
         else if (!inReach)
-            HUDMessage.ShowTimed("Trop loin pour la pince", 0.15f);
+            HUDMessage.Secondary("Trop loin pour la pince", 0.15f);
         else if (targetWaste != null)
-            HUDMessage.ShowTimed("Saisir <b>" + targetWaste.displayName + "</b>", 0.15f);
+            HUDMessage.Secondary("Saisir <b>" + targetWaste.displayName + "</b>", 0.15f);
 
         if (Input.GetMouseButtonDown(0) && Cursor.lockState == CursorLockMode.Locked
             && inReach && !MarineStats.Full)
@@ -298,7 +298,7 @@ public class HandClaw : MonoBehaviour
         }
         else
         {
-            HUDMessage.ShowTimed("Rien à saisir ici", 1.5f);
+            HUDMessage.Secondary("Rien à saisir ici", 1.5f);
             yield return Close(1f, 0f, 0.2f);
         }
 

@@ -11,6 +11,8 @@ public class WasteZone : MonoBehaviour
         public WasteType type;
         public string displayName = "Déchet";
         public bool decorative;
+        [Tooltip("Multiplie la taille de ce déchet (1 = inchangé, 0.5 = moitié).")]
+        public float sizeMultiplier = 1f;
     }
 
     public Terrain terrain;
@@ -77,7 +79,7 @@ public class WasteZone : MonoBehaviour
         GameObject o = Instantiate(e.prefab, new Vector3(p.x, y, p.z),
             Quaternion.Euler(0, Random.Range(0f, 360f), 0), transform);
 
-        o.transform.localScale *= Random.Range(minScale, maxScale);
+        o.transform.localScale *= Random.Range(minScale, maxScale) * (e.sizeMultiplier > 0f ? e.sizeMultiplier : 1f);
 
         if (e.decorative)
         {

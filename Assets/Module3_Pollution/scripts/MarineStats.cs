@@ -6,6 +6,7 @@ public static class MarineStats
 {
     public static int Collected;
     public static int Capacity = 30;
+    public static int Emptied;   // déchets de la mer triés dans les bacs (stats finales)
     public static CollectSystem Active = CollectSystem.None;
 
     public static bool Full { get { return Collected >= Capacity; } }
@@ -14,6 +15,7 @@ public static class MarineStats
     static void Reset()
     {
         Collected = 0;
+        Emptied = 0;
         Active = CollectSystem.None;
     }
 

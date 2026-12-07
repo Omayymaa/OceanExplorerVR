@@ -209,28 +209,28 @@ public class CraneGrapple : MonoBehaviour
         if (!Ready())
         {
             if (!wanted && near.Count > 0 && !MarineStats.Full)
-                HUDMessage.ShowTimed("<b>1</b> : sortir la pince  (" + near.Count + " déchet(s) à proximité)", 0.15f);
+                HUDMessage.Secondary("<b>1</b> : sortir la pince  (" + near.Count + " déchet(s) à proximité)", 0.15f);
             return;
         }
 
         if (before < 0.99f && deployK >= 0.99f && near.Count == 0)
-            HUDMessage.ShowTimed("Pince prête : approche-toi des déchets (moins de " + autoRange + " m)", 2.5f);
+            HUDMessage.Secondary("Pince prête : approche-toi des déchets (moins de " + autoRange + " m)", 2.5f);
 
         if (MarineStats.Full)
         {
-            HUDMessage.ShowTimed("Bateau plein", 0.15f);
+            HUDMessage.Secondary("Bateau plein", 0.15f);
             return;
         }
 
         if (near.Count > 0)
-            HUDMessage.ShowTimed("<b>E</b> : saisir " + (near.Count == 1
+            HUDMessage.Secondary("<b>E</b> : saisir " + (near.Count == 1
                 ? "<b>" + near[0].displayName + "</b>"
                 : "<b>" + near.Count + " déchets</b>"), 0.15f);
 
         if (Input.GetKeyDown(grabKey))
         {
             if (near.Count > 0) StartCoroutine(Collect(near[0].transform.position));
-            else HUDMessage.ShowTimed("Aucun déchet à moins de " + autoRange + " m", 1.5f);
+            else HUDMessage.Secondary("Aucun déchet à moins de " + autoRange + " m", 1.5f);
         }
     }
 
@@ -297,12 +297,12 @@ public class CraneGrapple : MonoBehaviour
 
             SoundFX.Correct();
             if (count > 0)
-                HUDMessage.ShowTimed("<b>+" + count + "</b> dans le réservoir  (" +
+                HUDMessage.Secondary("<b>+" + count + "</b> dans le réservoir  (" +
                     MarineStats.Collected + " / " + MarineStats.Capacity + ")", 2.5f);
         }
         else
         {
-            HUDMessage.ShowTimed("Rien à saisir ici", 1.5f);
+            HUDMessage.Secondary("Rien à saisir ici", 1.5f);
             yield return Close(1f, 0f, 0.2f);
         }
 

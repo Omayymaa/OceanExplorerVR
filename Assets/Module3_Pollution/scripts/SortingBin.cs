@@ -228,7 +228,7 @@ public class SortingBin : MonoBehaviour
         if (good.Count == 0)
         {
             Wrong++;
-            SoundFX.Wrong();
+            SoundFX.Wrong(); AudioGuide.PlayWrong();
             SortPanel.ShowWrong(player.Held, acceptedType, player.Bag.Count, player.BagSize);
             return;
         }
@@ -242,7 +242,7 @@ public class SortingBin : MonoBehaviour
             w.sorted = true;
             player.RemoveFromBag(w);
             Destroy(w.gameObject);
-            Correct++;
+            Correct++; AudioGuide.Play("guide_04_tri", () => QuizPanel.Trigger("Q2"));
         }
 
         SoundFX.Correct();
@@ -266,7 +266,7 @@ public class SortingBin : MonoBehaviour
         if (w.type == acceptedType)
         {
             w.sorted = true;
-            Correct++;
+            Correct++; AudioGuide.Play("guide_04_tri", () => QuizPanel.Trigger("Q2"));
             SoundFX.Correct();
             SortPanel.ShowCorrect("<b>" + w.displayName + "</b>", acceptedType, bagCount, bagSize);
             Destroy(w.gameObject);
@@ -274,7 +274,7 @@ public class SortingBin : MonoBehaviour
         else
         {
             Wrong++;
-            SoundFX.Wrong();
+            SoundFX.Wrong(); AudioGuide.PlayWrong();
             rejected[w] = Time.time + 1.2f;
 
             Rigidbody rb = w.GetComponent<Rigidbody>();

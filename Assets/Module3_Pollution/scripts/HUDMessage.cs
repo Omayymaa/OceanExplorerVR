@@ -29,6 +29,22 @@ public class HUDMessage : MonoBehaviour
         if (Instance != null) Instance.baseMsg = s;
     }
 
+    /// <summary>
+    /// Messages secondaires (consignes, compteurs, retours) désactivés pour laisser la place à l'audio guide.
+    /// Mettre à true pour les réafficher tous.
+    /// </summary>
+    public static bool SecondaryEnabled = false;
+
+    public static void Secondary(string s, float duration)
+    {
+        if (SecondaryEnabled) ShowTimed(s, duration);
+    }
+
+    public static void SecondaryBase(string s)
+    {
+        if (SecondaryEnabled) SetBase(s);
+    }
+
     public static void ShowTimed(string s, float duration)
     {
         if (Instance == null) return;

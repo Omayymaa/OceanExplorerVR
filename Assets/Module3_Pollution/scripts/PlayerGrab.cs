@@ -125,15 +125,15 @@ public class PlayerGrab : MonoBehaviour
 
         if (SortingBin.Current != null)
         {
-            HUDMessage.SetBase("Trier dans <b>" +
+            HUDMessage.SecondaryBase("Trier dans <b>" +
                 WasteInfo.Label(SortingBin.Current.acceptedType) + "</b>\n" + sac);
         }
         else if (aimed != null && bag.Count < bagSize)
-            HUDMessage.SetBase("Ramasser <b>" + aimed.displayName + "</b>\n" + sac);
+            HUDMessage.SecondaryBase("Ramasser <b>" + aimed.displayName + "</b>\n" + sac);
         else if (aimed != null)
-            HUDMessage.SetBase("Sac plein\n" + sac);
+            HUDMessage.SecondaryBase("Sac plein\n" + sac);
         else
-            HUDMessage.SetBase(sac);
+            HUDMessage.SecondaryBase(sac);
 
         UpdateArc(locked && bag.Count > 0 && Input.GetMouseButton(1));
 

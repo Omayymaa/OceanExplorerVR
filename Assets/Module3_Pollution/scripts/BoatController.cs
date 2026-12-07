@@ -93,6 +93,15 @@ public class BoatController : MonoBehaviour
                 foreach (Collider b in block.GetComponentsInChildren<Collider>())
                     Physics.IgnoreCollision(a, b, true);
         }
+
+        // Le sable (plage) ne doit jamais retenir la coque : le bateau reste dans la mer grâce à limitZ.
+        GameObject sand = GameObject.Find("Sable");
+        if (sand != null)
+        {
+            foreach (Collider a in GetComponentsInChildren<Collider>())
+                foreach (Collider b in sand.GetComponentsInChildren<Collider>())
+                    Physics.IgnoreCollision(a, b, true);
+        }
     }
 
     void Update()
@@ -108,7 +117,7 @@ public class BoatController : MonoBehaviour
 
             if (requireBeachClean && !BeachProgress.Clean)
             {
-                HUDMessage.ShowTimed("Bateau verrouillé\nTermine d'abord le nettoyage de la plage", 0.15f);
+                HUDMessage.Secondary("Bateau verrouillé\nTermine d'abord le nettoyage de la plage", 0.15f);
                 return;
             }
 
@@ -143,7 +152,7 @@ public class BoatController : MonoBehaviour
 
             if (d.magnitude > exitRadius)
             {
-                HUDMessage.ShowTimed("Ramène le bateau au quai pour descendre", 2.5f);
+                HUDMessage.Secondary("Ramène le bateau au quai pour descendre", 2.5f);
                 return;
             }
         }
