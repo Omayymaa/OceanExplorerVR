@@ -1,0 +1,35 @@
+using UnityEngine;
+
+namespace OceanExplorer.Module4
+{
+    // Les 4 appâts disponibles
+    public enum M4_BaitType { Crevette, Crabe, Seiche, Coquillage }
+
+    // Un appât + son pouvoir d'attraction sur ce poisson (0 = ignoré, 1 = idéal)
+    [System.Serializable]
+    public class M4_BaitPreference
+    {
+        public M4_BaitType bait;
+        [Range(0f, 1f)] public float attraction = 1f;
+    }
+
+    // Espèce du poisson et appâts qu'il aime (réglés dans l'Inspector)
+    public class M4_FishSpecies : MonoBehaviour
+    {
+        public string speciesName = "Dorade";
+        public M4_BaitPreference[] preferences;
+
+        // Renvoie l'attraction de cet appât (0 si le poisson ne l'aime pas)
+        public float GetAttraction(M4_BaitType bait)
+        {
+            foreach (M4_BaitPreference p in preferences)
+                if (p.bait == bait) return p.attraction;
+            return 0f;
+        }
+
+        public bool Likes(M4_BaitType bait)
+        {
+            return GetAttraction(bait) > 0f;
+        }
+    }
+}

@@ -1,0 +1,317 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using TMPro;
+
+namespace OceanExplorer.Module4
+{
+    // Indice donné par le guide pour une espèce
+    [System.Serializable]
+    public class M4_GuideHint
+    {
+        public string speciesName;              // doit être identique au Species Name du poisson
+        public bool feminine;                   // coché = « une » (une Dorade), sinon « un »
+        [TextArea] public string hint;
+        public AudioClip voice;                 // voix de la consigne (10 à 13_mission_...)
+    }
+
+    // PNJ guide : il donne des consignes pas à pas, réagit à ce que fait le joueur,
+    // le regarde quand il parle (Animator IK) et donne une info quand on clique sur lui.
+    // À placer sur le personnage Mixamo (le même objet que son Animator).
+    public class M4_GuideNPC : MonoBehaviour
+    {
+        [Header("Bulle de dialogue")]
+        public GameObject bubble;               // Canvas World Space au-dessus de la tête
+        public TMP_Text bubbleText;
+        public Transform playerCamera;          // BoatCamera
+        public float charsPerSecond = 40f;      // vitesse d'apparition du texte
+
+        [Header("Voix d'Ali (fichiers MP3 ElevenLabs)")]
+        public AudioSource voiceSource;         // AudioSource sur le guide
+        public AudioClip vIntro;                // 01_intro
+        public AudioClip vBoite;                // 02_boite
+        public AudioClip vLancer;               // 03_lancer
+        public AudioClip vPatience;             // 04_patience
+        public AudioClip vMord;                 // 05_mord
+        public AudioClip vEchappe;              // 06_echappe
+        public AudioClip vDechet;               // 07_dechet
+        public AudioClip vDechetRetire;         // 08_dechet_retire
+        public AudioClip vRien;                 // 09_rien
+        public AudioClip vMauvais;              // 14_mauvais
+        public AudioClip vReussi;               // 15_reussi
+        public AudioClip[] factVoices;          // 16 à 21_info_..., même ordre que Facts
+
+        [Header("Regard vers le joueur (Animator IK)")]
+        public bool lookAtPlayer = true;
+        [Range(0f, 1f)] public float lookWeight = 0.8f;
+        public float talkDuration = 5f;         // il te regarde pendant ce temps après avoir parlé
+
+        [Header("Clic sur le guide")]
+        public float clickReach = 12f;
+        // Textes des infos : identiques aux voix 16 à 21 (écrits ici, pas dans l'Inspector)
+        readonly string[] facts =
+        {
+            "Tu savais ? La dorade royale doit son nom à la bande dorée entre ses yeux.",
+            "Le loup, qu'on appelle aussi bar, chasse surtout à l'aube et au crépuscule.",
+            "Le sar a des dents solides... il casse les coquillages pour les manger.",
+            "Le mérou vit caché près des rochers... et peut vivre plus de cinquante ans !",
+            "Un fil de pêche abandonné met environ six cents ans à disparaître.",
+            "Pêche responsable : on relâche les poissons trop petits... pour qu'ils grandissent."
+        };
+
+        [Header("Consigne : indices par espèce")]
+        public M4_GuideHint[] hints =
+        {
+            new M4_GuideHint { speciesName = "Dorade", feminine = true, hint = "elle adore les crustacés qui ont des pinces." },
+            new M4_GuideHint { speciesName = "Loup",   hint = "il chasse les petits crustacés qui nagent." },
+            new M4_GuideHint { speciesName = "Sar",    hint = "il casse les coquilles avec ses dents." },
+            new M4_GuideHint { speciesName = "Mérou",  hint = "il ne mord qu'à un seul appât : celui qui a des tentacules." }
+        };
+
+        enum Step { Intro, ChooseBait, Cast, Fishing, Mission, Free }
+        Step step = Step.Intro;
+
+        Animator anim;
+        Coroutine typing;
+        float talkTimer;
+        float currentLook;
+        float pollTimer;
+        int startBait;
+        int factIndex;
+
+        // Suivi de l'hameçon du joueur
+        M4_Hook tracked;
+        bool hadHook;
+        string fishName;        // espèce accrochée (null si aucune)
+        bool biteAnnounced;
+        bool trashOnHook;
+
+        M4_GuideHint mission;   // espèce demandée par le guide
+
+        void Start()
+        {
+            anim = GetComponent<Animator>();
+            if (playerCamera == null && Camera.main != null) playerCamera = Camera.main.transform;
+            if (bubble != null) bubble.SetActive(false);
+            StartCoroutine(Intro());
+        }
+
+        IEnumerator Intro()
+        {
+            yield return new WaitForSeconds(1f);
+            Say("Bonjour ! Je suis Ali, pêcheur du port. Je vais te montrer comment choisir le bon appât.", vIntro);
+            // On attend la fin de la phrase d'accueil avant la consigne suivante
+            yield return new WaitForSeconds(vIntro != null ? Mathf.Max(5f, vIntro.length + 0.5f) : 5f);
+            if (step == Step.Intro) GoChooseBait();
+        }
+
+        void GoChooseBait()
+        {
+            step = Step.ChooseBait;
+            startBait = M4_BaitSelector.Instance != null ? M4_BaitSelector.Instance.CurrentIndex : 0;
+            Say("Regarde la boîte à appâts devant toi... et clique sur un appât.", vBoite);
+        }
+
+        void Update()
+        {
+            HandleClick();
+
+            // Le regard vers le joueur monte quand le guide parle, puis redescend
+            talkTimer -= Time.deltaTime;
+            float target = (lookAtPlayer && talkTimer > 0f) ? lookWeight : 0f;
+            currentLook = Mathf.MoveTowards(currentLook, target, Time.deltaTime);
+
+            pollTimer += Time.deltaTime;
+            if (pollTimer < 0.15f) return;
+            pollTimer = 0f;
+
+            // Consigne 1 : choisir un appât
+            if (step == Step.ChooseBait && M4_BaitSelector.Instance != null &&
+                M4_BaitSelector.Instance.CurrentIndex != startBait)
+            {
+                step = Step.Cast;
+                Say("Bon choix ! Appuie sur Espace pour lancer ta ligne vers la mer.", vLancer);
+            }
+
+            TrackHook();
+        }
+
+        // Recherche et suivi de l'hameçon lancé par le joueur
+        void TrackHook()
+        {
+            if (tracked == null)
+            {
+                // L'hameçon vient d'être détruit : il est revenu au bateau
+                if (hadHook)
+                {
+                    hadHook = false;
+                    HookReturned();
+                }
+
+                tracked = FindAnyObjectByType<M4_Hook>();
+                if (tracked == null) return;
+
+                hadHook = true;
+                fishName = null;
+                biteAnnounced = false;
+                trashOnHook = false;
+
+                if (step == Step.Intro || step == Step.ChooseBait || step == Step.Cast)
+                {
+                    step = Step.Fishing;
+                    Say("Patience... Chaque espèce a son appât préféré. Observe les poissons qui s'approchent.", vPatience);
+                }
+                return;
+            }
+
+            if (tracked.caughtFish != null)
+            {
+                M4_FishSpecies sp = tracked.caughtFish.GetComponent<M4_FishSpecies>();
+                fishName = sp != null ? sp.speciesName : "poisson";
+                if (!biteAnnounced)
+                {
+                    biteAnnounced = true;
+                    Say("Ça mord ! Appuie vite sur E pour remonter !", vMord);
+                }
+            }
+            else if (fishName != null && !tracked.Reeling)
+            {
+                // Le poisson s'est échappé
+                fishName = null;
+                biteAnnounced = false;
+                Say("Il s'est échappé avec l'appât... Remonte, puis relance.", vEchappe);
+            }
+
+            if (tracked.caughtTrash != null && !trashOnHook)
+            {
+                trashOnHook = true;
+                Say("Oh... ce n'est pas un poisson. Un déchet s'est accroché. Remonte-le, il ne doit pas rester dans la mer.", vDechet);
+            }
+        }
+
+        void HookReturned()
+        {
+            if (fishName != null)
+            {
+                if (step == Step.Mission) CheckMission(fishName);
+                else if (step == Step.Free) Say(Cap(Un(fishName)) + ". Clique sur moi si tu veux une info sur la mer.");
+                else StartMission(fishName);
+            }
+            else if (trashOnHook)
+            {
+                Say("Un déchet de moins dans la mer. Tu peux relancer.", vDechetRetire);
+            }
+            else
+            {
+                Say("Rien cette fois... Si les poissons ignorent ton appât, essaies-en un autre.", vRien);
+            }
+
+            fishName = null;
+            trashOnHook = false;
+        }
+
+        // Consigne 2 : remonter une autre espèce, avec un indice sur son appât
+        void StartMission(string caught)
+        {
+            if (hints == null || hints.Length == 0) { step = Step.Free; return; }
+
+            M4_GuideHint pick = hints[Random.Range(0, hints.Length)];
+            for (int i = 0; i < 10 && pick.speciesName == caught; i++)
+                pick = hints[Random.Range(0, hints.Length)];
+
+            mission = pick;
+            step = Step.Mission;
+            Say("Nouvelle consigne : remonte " + Un(mission.speciesName.ToLower()) +
+                ". Indice : " + mission.hint, mission.voice);
+        }
+
+        void CheckMission(string caught)
+        {
+            if (mission != null && caught == mission.speciesName)
+            {
+                step = Step.Free;
+                Say("Avec le bon appât ! Tu as compris le principe : chaque poisson a son appât.", vReussi);
+            }
+            else
+            {
+                Say("Hmm... ce n'est pas celui que je cherche. Relis mon indice.", vMauvais);
+            }
+        }
+
+        // Article correct : « une Dorade », « un Loup »
+        string Un(string species)
+        {
+            if (hints != null)
+                foreach (M4_GuideHint h in hints)
+                    if (h.speciesName.ToLower() == species.ToLower()) return (h.feminine ? "une " : "un ") + species;
+            return "un " + species;
+        }
+
+        string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+
+        // Clic sur le guide (viseur au centre de l'écran) : une info sur la mer
+        void HandleClick()
+        {
+            if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
+            if (playerCamera == null || facts == null || facts.Length == 0) return;
+
+            Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+            if (Physics.Raycast(ray, out RaycastHit hit, clickReach, ~0, QueryTriggerInteraction.Collide) &&
+                hit.transform.IsChildOf(transform))
+            {
+                AudioClip fv = (factVoices != null && factIndex < factVoices.Length) ? factVoices[factIndex] : null;
+                Say(facts[factIndex], fv);
+                factIndex = (factIndex + 1) % facts.Length;
+            }
+        }
+
+        // Affiche un message lettre par lettre dans la bulle et joue la voix correspondante
+        void Say(string message, AudioClip voice = null)
+        {
+            talkTimer = talkDuration;
+
+            if (voiceSource != null)
+            {
+                voiceSource.Stop();                         // coupe la phrase précédente
+                if (voice != null)
+                {
+                    voiceSource.clip = voice;
+                    voiceSource.Play();
+                    talkTimer = Mathf.Max(talkDuration, voice.length + 1f);   // il te regarde tant qu'il parle
+                }
+            }
+
+            if (bubble != null) bubble.SetActive(true);
+            if (bubbleText == null) return;
+
+            if (typing != null) StopCoroutine(typing);
+            typing = StartCoroutine(TypeText(message));
+        }
+
+        IEnumerator TypeText(string message)
+        {
+            bubbleText.text = message;
+            bubbleText.maxVisibleCharacters = 0;
+            for (int i = 1; i <= message.Length; i++)
+            {
+                bubbleText.maxVisibleCharacters = i;
+                yield return new WaitForSeconds(1f / charsPerSecond);
+            }
+        }
+
+        // La bulle se tourne toujours vers le joueur
+        void LateUpdate()
+        {
+            if (bubble != null && playerCamera != null)
+                bubble.transform.rotation = Quaternion.LookRotation(bubble.transform.position - playerCamera.position);
+        }
+
+        // Contrôle de l'Animator par script : la tête du guide se tourne vers le joueur
+        void OnAnimatorIK(int layerIndex)
+        {
+            if (anim == null || playerCamera == null) return;
+            anim.SetLookAtWeight(currentLook, 0.2f, 0.8f, 1f, 0.5f);
+            anim.SetLookAtPosition(playerCamera.position);
+        }
+    }
+}
