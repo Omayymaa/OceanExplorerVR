@@ -32,6 +32,8 @@ namespace OceanExplorer.Module2
         public bool showSubtitles = false;
 
         AudioSource source;                     // Lecteur audio du guide
+
+        public bool IsPlaying { get { return source != null && source.isPlaying; } }
         bool guideOn = true;                    // Guide actif ou coupé
         string lastId;                          // Dernière étape jouée (pour la répéter)
         InputAction toggleAction;               // Bouton X (gauche) ou touche G : couper / réactiver
