@@ -293,12 +293,13 @@ namespace OceanExplorer.Module2
                 tracer.enabled = false;
 
             // Calcule la visée à chaque image
-            bool found = Aim(out RaycastHit hit, out Vector3 aimPoint);
+            //bool found = Aim(out RaycastHit hit, out Vector3 aimPoint);
 
             // Place le point blanc à l'endroit visé (mode classique uniquement)
             if (crosshair != null && !vrMode)
             {
-                Vector3 sp = cam.WorldToScreenPoint(aimPoint);
+                Aim(out RaycastHit h0, out Vector3 p0);
+                Vector3 sp = cam.WorldToScreenPoint(p0);
                 if (sp.z > 0f) crosshair.position = sp;
             }
 
@@ -316,6 +317,7 @@ namespace OceanExplorer.Module2
                 }
             }
 
+            bool found = Aim(out RaycastHit hit, out Vector3 aimPoint);
             // Joue le son de tir
             if (audioSource != null && shotSound != null)
                 audioSource.PlayOneShot(shotSound, volume);
