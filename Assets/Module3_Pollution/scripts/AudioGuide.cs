@@ -177,6 +177,7 @@ public class AudioGuide : MonoBehaviour
             E("guide_08_visee", "Repère un déchet flottant avec ton rayon de visée. Le bateau s'en approchera tout seul. Tu peux reprendre la main à tout moment."),
             E("guide_10_premier_flottant", "Les plastiques flottants se fragmentent sous le soleil et les vagues. Ils deviennent des microplastiques, avalés par les poissons et très difficiles à récupérer."),
             E("guide_12_retour_quai", "Bien amarré. Détache le réservoir et emporte-le vers les bacs de tri."),
+            E("guide_12b_prise_reservoir", "Bien. Approche-toi des bacs et penche le réservoir au-dessus du bon bac."),
             E("guide_13_vidage", "Incline le réservoir au-dessus du bon bac. Les déchets repêchés vont maintenant pouvoir être triés et recyclés."),
             E("guide_faux_01", "Ce n'est pas le bon bac. Regarde la couleur et le symbole du bac avant de vider."),
             E("guide_faux_02", "Oups, mauvais bac ! Chaque type de déchet a son propre bac. Essaie-en un autre."),

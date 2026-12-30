@@ -89,40 +89,183 @@ public class SortingBin : MonoBehaviour
         foreach (Renderer r in rs) binBounds.Encapsulate(r.bounds);
     }
 
+    // ---------- Etiquette : panneau arrondi + icone + retour visuel ----------
+    SpriteRenderer srGlow;
+    float flashUntil;
+    float glowA;
+    bool flashGood;
+    static Sprite sprPanel, sprSmall, sprThin;
+
+    static Sprite MakeRounded(int w, int h, int r, float ppu)
+    {
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        Color32[] px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            float g = Mathf.Lerp(0.80f, 1f, y / (float)(h - 1));
+            for (int x = 0; x < w; x++)
+            {
+                float dx = Mathf.Max(Mathf.Abs(x + 0.5f - w * 0.5f) - (w * 0.5f - r), 0f);
+                float dy = Mathf.Max(Mathf.Abs(y + 0.5f - h * 0.5f) - (h * 0.5f - r), 0f);
+                float d = Mathf.Sqrt(dx * dx + dy * dy) - r;
+                float a = Mathf.Clamp01(0.5f - d);
+                px[y * w + x] = new Color(g, g, g, a);
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+    }
+
+    static void EnsureSprites()
+    {
+        if (sprPanel == null) sprPanel = MakeRounded(128, 128, 36, 512f);
+        if (sprSmall == null) sprSmall = MakeRounded(32, 32, 10, 512f);
+        if (sprThin == null) sprThin = MakeRounded(16, 16, 3, 512f);
+    }
+
+    SpriteRenderer Part(Transform parent, string n, Vector2 size, Vector2 pos, Color col, float z, int order)
+    {
+        float m = Mathf.Min(size.x, size.y);
+        Sprite s = m >= 0.16f ? sprPanel : (m >= 0.045f ? sprSmall : sprThin);
+        GameObject g = new GameObject(n);
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = new Vector3(pos.x, pos.y, z);
+        SpriteRenderer sr = g.AddComponent<SpriteRenderer>();
+        sr.sprite = s;
+        sr.drawMode = SpriteDrawMode.Sliced;
+        sr.size = size;
+        sr.color = col;
+        sr.sortingOrder = order;
+        return sr;
+    }
+
+    TextMeshPro Word(Transform parent, string n, string txt, Vector2 box, Vector2 pos, float minSize, float maxSize, Color col)
+    {
+        GameObject g = new GameObject(n);
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = new Vector3(pos.x, pos.y, -0.02f);
+        TextMeshPro t = g.AddComponent<TextMeshPro>();
+        t.text = txt;
+        t.alignment = TextAlignmentOptions.Center;
+        t.enableAutoSizing = false;
+        t.fontSize = maxSize;
+        t.overflowMode = TextOverflowModes.Overflow;
+        t.fontStyle = FontStyles.Bold;
+        t.rectTransform.sizeDelta = box;
+        t.color = col;
+        t.sortingOrder = 30;
+        return t;
+    }
+
+    void BuildIcon(Transform p, Vector2 c0, Color ink, Color bg)
+    {
+        float z = -0.012f;
+        switch (acceptedType)
+        {
+            case WasteType.Plastique:
+                Part(p, "Bouchon", new Vector2(0.055f, 0.022f), c0 + new Vector2(0f, 0.105f), ink, z, 10);
+                Part(p, "Goulot", new Vector2(0.045f, 0.05f), c0 + new Vector2(0f, 0.07f), ink, z, 10);
+                Part(p, "Corps", new Vector2(0.105f, 0.14f), c0 + new Vector2(0f, -0.02f), ink, z, 10);
+                Part(p, "Etiquette", new Vector2(0.105f, 0.04f), c0 + new Vector2(0f, -0.02f), new Color(bg.r, bg.g, bg.b, 0.85f), z - 0.002f, 11);
+                break;
+            case WasteType.Verre:
+                Part(p, "Couvercle", new Vector2(0.12f, 0.03f), c0 + new Vector2(0f, 0.09f), ink, z, 10);
+                Part(p, "Col", new Vector2(0.10f, 0.03f), c0 + new Vector2(0f, 0.06f), ink, z, 10);
+                Part(p, "Corps", new Vector2(0.14f, 0.14f), c0 + new Vector2(0f, -0.03f), ink, z, 10);
+                Part(p, "Reflet", new Vector2(0.02f, 0.08f), c0 + new Vector2(-0.04f, -0.03f), new Color(bg.r, bg.g, bg.b, 0.7f), z - 0.002f, 11);
+                break;
+            case WasteType.Metal:
+                Part(p, "Corps", new Vector2(0.12f, 0.16f), c0 + new Vector2(0f, -0.005f), ink, z, 10);
+                Part(p, "BordHaut", new Vector2(0.13f, 0.02f), c0 + new Vector2(0f, 0.085f), ink, z - 0.002f, 11);
+                Part(p, "BordBas", new Vector2(0.13f, 0.02f), c0 + new Vector2(0f, -0.095f), ink, z - 0.002f, 11);
+                Part(p, "Bande", new Vector2(0.12f, 0.05f), c0 + new Vector2(0f, -0.005f), new Color(bg.r, bg.g, bg.b, 0.85f), z - 0.004f, 12);
+                break;
+            default:
+                Part(p, "Feuille", new Vector2(0.12f, 0.16f), c0 + new Vector2(0f, -0.005f), ink, z, 10);
+                Part(p, "L1", new Vector2(0.08f, 0.012f), c0 + new Vector2(0f, 0.04f), bg, z - 0.002f, 11);
+                Part(p, "L2", new Vector2(0.08f, 0.012f), c0 + new Vector2(0f, 0.01f), bg, z - 0.002f, 11);
+                Part(p, "L3", new Vector2(0.08f, 0.012f), c0 + new Vector2(0f, -0.02f), bg, z - 0.002f, 11);
+                Part(p, "L4", new Vector2(0.05f, 0.012f), c0 + new Vector2(-0.015f, -0.05f), bg, z - 0.002f, 11);
+                break;
+        }
+    }
+
     void BuildSign()
     {
+        EnsureSprites();
         Color c = WasteInfo.GetColor(acceptedType);
-
-        GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        Destroy(sign.GetComponent<Collider>());
-        sign.name = "Ticket";
-        sign.transform.SetParent(transform, true);
-        sign.transform.localScale = new Vector3(signSize.x, signSize.y, 1f);
-        sign.GetComponent<Renderer>().material.color = c;
-        signTf = sign.transform;
-
-        GameObject tg = new GameObject("Mot");
-        tg.transform.SetParent(sign.transform, false);
-        tg.transform.localPosition = new Vector3(0f, 0f, -0.02f);
-        tg.transform.localRotation = Quaternion.identity;
-        tg.transform.localScale = Vector3.one;
-
-        TextMeshPro t = tg.AddComponent<TextMeshPro>();
-        t.text = ShortLabel(acceptedType);
-        t.alignment = TextAlignmentOptions.Center;
-        t.enableAutoSizing = true;
-        t.fontSizeMin = 0.3f;
-        t.fontSizeMax = 1.6f;
-        t.fontStyle = FontStyles.Bold;
-        t.rectTransform.sizeDelta = new Vector2(0.95f, 0.8f);
-
+        Color dark = Color.Lerp(c, Color.black, 0.55f);
         float lum = 0.299f * c.r + 0.587f * c.g + 0.114f * c.b;
-        t.color = lum > 0.55f ? new Color(0.1f, 0.1f, 0.1f) : Color.white;
+        Color ink = lum > 0.55f ? new Color(0.10f, 0.10f, 0.12f) : Color.white;
+
+        GameObject root = new GameObject("Ticket");
+        root.transform.SetParent(transform, true);
+        signTf = root.transform;
+        Transform r = signTf;
+
+        srGlow = Part(r, "Halo", new Vector2(0.60f, 0.39f), Vector2.zero, new Color(1f, 1f, 1f, 0f), 0.010f, 0);
+        Part(r, "Ombre", new Vector2(0.56f, 0.35f), new Vector2(0.008f, -0.010f), new Color(0f, 0f, 0f, 0.35f), 0.006f, 1);
+        Part(r, "Bord", new Vector2(0.55f, 0.34f), Vector2.zero, dark, 0f, 2);
+        Part(r, "Fond", new Vector2(0.535f, 0.325f), Vector2.zero, c, -0.004f, 3);
+        Part(r, "Reflet", new Vector2(0.50f, 0.10f), new Vector2(0f, 0.105f), new Color(1f, 1f, 1f, 0.20f), -0.008f, 4);
+
+        BuildIcon(r, new Vector2(-0.14f, -0.01f), ink, c);
+
+        Word(r, "Entete", "TRI", new Vector2(0.40f, 0.06f), new Vector2(0.09f, 0.108f), 0.2f, 0.28f, new Color(ink.r, ink.g, ink.b, 0.75f));
+        Part(r, "Trait", new Vector2(0.22f, 0.008f), new Vector2(0.09f, 0.072f), new Color(ink.r, ink.g, ink.b, 0.45f), -0.010f, 9);
+        Word(r, "Mot", ShortLabel(acceptedType), new Vector2(0.40f, 0.12f), new Vector2(0.09f, -0.025f), 0.2f, 0.55f, ink);
+    }
+
+    public void Flash(bool good)
+    {
+        flashGood = good;
+        flashUntil = Time.time + 0.8f;
+    }
+
+    void UpdateFeedback()
+    {
+        if (srGlow == null) return;
+
+        int state = 0; // 0 neutre, 1 bon, 2 mauvais
+        if (Time.time < flashUntil) state = flashGood ? 1 : 2;
+        else if (player != null)
+        {
+            if (Current == this)
+            {
+                bool any = false;
+                foreach (WasteItem w in player.Bag)
+                    if (w != null && w.type == acceptedType) { any = true; break; }
+                state = any ? 1 : 2;
+            }
+            if (state == 0)
+            {
+                WasteItem h = player.Held;
+                if (h != null && !h.sorted && binBounds.SqrDistance(h.transform.position) < 1.44f)
+                    state = h.type == acceptedType ? 1 : 2;
+            }
+        }
+
+        Color target = new Color(1f, 1f, 1f, 0f);
+        if (state == 1) target = new Color(0.25f, 1f, 0.35f, 1f);
+        else if (state == 2) target = new Color(1f, 0.25f, 0.2f, 1f);
+
+        if (state != 0)
+            target.a = Time.time < flashUntil ? 0.95f : 0.50f + 0.30f * Mathf.Sin(Time.time * 7f);
+
+        Color cur = srGlow.color;
+        cur = Color.Lerp(cur, target, Mathf.Clamp01(12f * Time.deltaTime));
+        if (state == 0) cur.a = Mathf.Lerp(cur.a, 0f, Mathf.Clamp01(12f * Time.deltaTime));
+        srGlow.color = cur;
+        glowA = cur.a;
     }
 
     void LateUpdate()
     {
         if (signTf == null) return;
+        UpdateFeedback();
         if (cam == null) cam = Camera.main;
         if (cam == null) return;
 
@@ -143,7 +286,7 @@ public class SortingBin : MonoBehaviour
         signTf.rotation = Quaternion.LookRotation(-toCam, Vector3.up);
 
         float grow = Mathf.Clamp(dist / 4f, 1f, maxSignGrow);
-        signTf.localScale = new Vector3(signSize.x * grow, signSize.y * grow, 1f);
+        signTf.localScale = Vector3.one * (grow * (signSize.x / 0.55f) * 0.7f * (1f + 0.07f * glowA));
     }
 
     void BuildZone()
@@ -229,6 +372,7 @@ public class SortingBin : MonoBehaviour
         {
             Wrong++;
             SoundFX.Wrong(); AudioGuide.PlayWrong();
+            Flash(false);
             SortPanel.ShowWrong(player.Held, acceptedType, player.Bag.Count, player.BagSize);
             return;
         }
@@ -245,6 +389,7 @@ public class SortingBin : MonoBehaviour
             Correct++; AudioGuide.Play("guide_04_tri", () => QuizPanel.Trigger("Q2"));
         }
 
+        Flash(true);
         SoundFX.Correct();
         SortPanel.ShowCorrect(what, acceptedType, player.Bag.Count, player.BagSize);
     }
@@ -267,6 +412,7 @@ public class SortingBin : MonoBehaviour
         {
             w.sorted = true;
             Correct++; AudioGuide.Play("guide_04_tri", () => QuizPanel.Trigger("Q2"));
+            Flash(true);
             SoundFX.Correct();
             SortPanel.ShowCorrect("<b>" + w.displayName + "</b>", acceptedType, bagCount, bagSize);
             Destroy(w.gameObject);
@@ -275,6 +421,7 @@ public class SortingBin : MonoBehaviour
         {
             Wrong++;
             SoundFX.Wrong(); AudioGuide.PlayWrong();
+            Flash(false);
             rejected[w] = Time.time + 1.2f;
 
             Rigidbody rb = w.GetComponent<Rigidbody>();

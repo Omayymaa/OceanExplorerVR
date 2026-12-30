@@ -96,6 +96,7 @@ public class ReservoirTank : MonoBehaviour
     void OnSelectEnteringScale(SelectEnterEventArgs e)
     {
         bool bySocket = e.interactorObject is XRSocketInteractor;
+        if (!bySocket && contents.Count > 0) AudioGuide.Play("guide_12b_prise_reservoir");   // première prise : consigne de vidage (une seule fois)
         Vector3 target = Vector3.one * (bySocket ? restScale : heldScale);
         if ((transform.localScale - target).sqrMagnitude < 1e-6f) return;   // déjà à la bonne taille
         transform.localScale = target;

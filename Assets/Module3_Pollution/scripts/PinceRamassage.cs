@@ -133,6 +133,8 @@ public class PinceRamassage : MonoBehaviour
 
     void OnSelectEntered(SelectEnterEventArgs args)
     {
+        // Un socket (rangement) n'est pas une main : on le laisse garder la pince.
+        if (args.interactorObject is XRSocketInteractor) return;
         // Seule la main droite peut tenir la pince.
         if (args.interactorObject.handedness != InteractorHandedness.Right)
         {

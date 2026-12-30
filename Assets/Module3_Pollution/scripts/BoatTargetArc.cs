@@ -49,6 +49,11 @@ public class BoatTargetArc : MonoBehaviour
     bool hintShown;
     Vector3 startPos;
 
+    // Fin du ramassage en mer : quand il ne reste plus aucun déchet flottant, l'arc est retiré définitivement.
+    bool allCollected;
+    float nextSeaCheck;
+    const float seaCheckInterval = 0.5f;
+
     static readonly Color green = new Color(0.1f, 1f, 0.3f, 0.9f);
     static readonly Color red = new Color(1f, 0.15f, 0.1f, 0.9f);
 
@@ -132,6 +137,24 @@ public class BoatTargetArc : MonoBehaviour
         if (!driving)
         {
             Hide();
+            return;
+        }
+
+        // Tous les déchets de la mer sont ramassés : on retire l'arc (et on ne le réaffiche plus).
+        if (!allCollected && Time.time >= nextSeaCheck)
+        {
+            nextSeaCheck = Time.time + seaCheckInterval;
+            if (CountFloatingWaste() == 0)
+            {
+                allCollected = true;
+                Debug.Log("[BoatTargetArc] Plus aucun déchet en mer : arc de visée retiré");
+                HUDMessage.ShowTimed("Tous les déchets de la mer sont ramassés !", 3f);
+            }
+        }
+        if (allCollected)
+        {
+            Hide();
+            if (lockRing != null) lockRing.gameObject.SetActive(false);
             return;
         }
 
@@ -257,6 +280,15 @@ public class BoatTargetArc : MonoBehaviour
         Vector3 mp = hit != null ? hit.transform.position : endPoint;
         marker.position = new Vector3(mp.x, seaLevel + 0.04f, mp.z);
         markerMat.color = c;
+    }
+
+    /// <summary>Nombre de déchets encore en mer (flottants, pas encore ramassés).</summary>
+    int CountFloatingWaste()
+    {
+        int n = 0;
+        foreach (WasteItem w in FindObjectsByType<WasteItem>(FindObjectsSortMode.None))
+            if (w.inSea && !w.sorted && w.gameObject.activeInHierarchy) n++;
+        return n;
     }
 
     /// <summary>Un déchet est sélectionnable s'il flotte en mer, n'est pas déjà ramassé, et est dans la zone de navigation.</summary>

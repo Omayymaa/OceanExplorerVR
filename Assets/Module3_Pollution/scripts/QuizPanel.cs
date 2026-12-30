@@ -392,7 +392,7 @@ public class QuizPanel : MonoBehaviour
             answerLabels[i].rectTransform.sizeDelta = new Vector2(760f, 76f);
             answerLabels[i].rectTransform.anchoredPosition = new Vector2(50f, 0f);
             var badge = MakeImage("Lettre", answerButtons[i].transform, new Vector2(56f, 56f), new Vector2(-405f, 0f), new Color(0.03f, 0.12f, 0.2f, 0.9f), Circle(), false);
-            MakeText("L", badge.transform, new Vector2(56f, 56f), Vector2.zero, 32, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            MakeText("L", badge.transform, new Vector2(56f, 56f), Vector2.zero, 32, FontStyles.Bold, Color.white, TextAlignmentOptions.Center).text = letters[i];
             answerButtons[i].onClick.AddListener(() => OnAnswer(idx));
         }
 
