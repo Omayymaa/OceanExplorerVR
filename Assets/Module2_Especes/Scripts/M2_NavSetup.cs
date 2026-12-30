@@ -22,7 +22,7 @@ namespace OceanExplorer.Module2
         [Tooltip("Ignorer les objets plus petits que ça (algues, petits coraux)")]
         public float minSize = 0.6f;
         [Tooltip("Marge ajoutée autour de chaque obstacle (m)")]
-        public float margin = 0.3f;
+        public float margin = 0.5f;
 
         [Header("Réglages tortues")]
         public bool setupAgents = true;
@@ -62,7 +62,7 @@ namespace OceanExplorer.Module2
             {
                 foreach (var a in FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None))
                 {
-                    a.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
+                    a.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
                     a.avoidancePriority = Random.Range(minPriority, maxPriority + 1);
                     agents++;
                 }

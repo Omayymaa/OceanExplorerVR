@@ -14412,6 +14412,10 @@ PrefabInstance:
       propertyPath: m_RaycastMask.m_Bits
       value: 4294967295
       objectReference: {fileID: 0}
+    - target: {fileID: 2449787133337329439, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2626757739553014894, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_IsActive
       value: 0
@@ -14440,6 +14444,10 @@ PrefabInstance:
       propertyPath: 'm_ActionAssets.Array.data[1]'
       value: 
       objectReference: {fileID: -944628639613478452, guid: c348712bda248c246b8c49b3db54643f, type: 3}
+    - target: {fileID: 7347985736721345035, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_TurnAmount
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 6232745470614056090, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
     m_RemovedGameObjects: []
@@ -17013,12 +17021,14 @@ MonoBehaviour:
   - {fileID: 282524357}
   - {fileID: 173732932}
   - {fileID: 413252115}
+  - {fileID: 721412214}
+  - {fileID: 1828760767}
   protectedObjects:
   - {fileID: 489240087}
   - {fileID: 1073176065}
   - {fileID: 176398660}
-  minSize: 1.5
-  margin: 0.3
+  minSize: 2.5
+  margin: 0.5
   setupAgents: 1
   minPriority: 30
   maxPriority: 70
