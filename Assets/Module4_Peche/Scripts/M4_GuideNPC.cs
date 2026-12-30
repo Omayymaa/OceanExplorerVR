@@ -109,7 +109,7 @@ namespace OceanExplorer.Module4
         {
             step = Step.ChooseBait;
             startBait = M4_BaitSelector.Instance != null ? M4_BaitSelector.Instance.CurrentIndex : 0;
-            Say("Regarde la boîte à appâts devant toi... et clique sur un appât.", vBoite);
+            Say("Regarde la boîte à appâts devant toi... attrape un appât et pose-le au bout de ta canne.", vBoite);
         }
 
         void Update()
@@ -130,7 +130,7 @@ namespace OceanExplorer.Module4
                 M4_BaitSelector.Instance.CurrentIndex != startBait)
             {
                 step = Step.Cast;
-                Say("Bon choix ! Appuie sur Espace pour lancer ta ligne vers la mer.", vLancer);
+                Say("Bon choix ! Appuie sur la gâchette pour lancer ta ligne vers la mer.", vLancer);
             }
 
             TrackHook();
@@ -171,7 +171,7 @@ namespace OceanExplorer.Module4
                 if (!biteAnnounced)
                 {
                     biteAnnounced = true;
-                    Say("Ça mord ! Appuie vite sur E pour remonter !", vMord);
+                    Say("Ça mord ! Appuie vite sur la gâchette pour remonter !", vMord);
                 }
             }
             else if (fishName != null && !tracked.Reeling)
@@ -194,7 +194,7 @@ namespace OceanExplorer.Module4
             if (fishName != null)
             {
                 if (step == Step.Mission) CheckMission(fishName);
-                else if (step == Step.Free) Say(Cap(Un(fishName)) + ". Clique sur moi si tu veux une info sur la mer.");
+                else if (step == Step.Free) Talk();   // il raconte une info sur la mer, avec sa voix
                 else StartMission(fishName);
             }
             else if (trashOnHook)
@@ -249,23 +249,40 @@ namespace OceanExplorer.Module4
 
         string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
 
-        // Clic sur le guide (viseur au centre de l'écran) : une info sur la mer
+        // PC : clic sur le guide (viseur au centre de l'écran) : une info sur la mer
         void HandleClick()
         {
             if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
             if (playerCamera == null || facts == null || facts.Length == 0) return;
 
+            // RaycastAll : la canne tenue devant le visage ne bloque plus le clic
             Ray ray = new Ray(playerCamera.position, playerCamera.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, clickReach, ~0, QueryTriggerInteraction.Collide) &&
-                hit.transform.IsChildOf(transform))
+            foreach (RaycastHit hit in Physics.RaycastAll(ray, clickReach, ~0, QueryTriggerInteraction.Collide))
             {
-                AudioClip fv = (factVoices != null && factIndex < factVoices.Length) ? factVoices[factIndex] : null;
-                Say(facts[factIndex], fv);
-                factIndex = (factIndex + 1) % facts.Length;
+                if (hit.transform.IsChildOf(transform))
+                {
+                    Talk();
+                    return;
+                }
             }
         }
 
+        // VR : appelée par le XR Simple Interactable (rayon de la manette pointé sur Ali + gâchette)
+        public void Talk()
+        {
+            if (facts == null || facts.Length == 0) return;
+            AudioClip fv = (factVoices != null && factIndex < factVoices.Length) ? factVoices[factIndex] : null;
+            Say(facts[factIndex], fv);
+            factIndex = (factIndex + 1) % facts.Length;
+        }
+
         // Affiche un message lettre par lettre dans la bulle et joue la voix correspondante
+        // Pour les autres scripts (ex. le carnet) : Ali dit une phrase avec sa voix
+        public void SayExternal(string message, AudioClip voice)
+        {
+            Say(message, voice);
+        }
+
         void Say(string message, AudioClip voice = null)
         {
             talkTimer = talkDuration;

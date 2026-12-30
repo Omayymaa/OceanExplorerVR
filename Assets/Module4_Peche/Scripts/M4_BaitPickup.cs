@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace OceanExplorer.Module4
 {
-    // Appât posé dans la boîte : réagit au regard, se choisit d'un clic, affiche son numéro
+    // Appât posé dans la boîte : affiche son nom, grossit quand on le vise, « respire » quand il est choisi.
+    // Il est choisi quand on le pose au bout de la canne (Pick est appelé par le socket).
     public class M4_BaitPickup : MonoBehaviour
     {
-        public int baitIndex = 0;          // 0 = touche 1, 1 = touche 2, ...
+        public int baitIndex = 0;          // position dans la liste Baits du M4_BaitSelector (0 = premier)
         public TMP_Text label;             // étiquette 3D au-dessus de l'appât
         public float hoverScale = 1.25f;   // grossissement quand on le regarde
 
@@ -29,13 +30,13 @@ namespace OceanExplorer.Module4
         {
             baseScale = transform.localScale;
             cam = Camera.main;
-            if (label != null) label.text = (baitIndex + 1) + " · " + DisplayName;
+            if (label != null) label.text = DisplayName;   // juste le nom, sans numéro de touche
         }
 
-        // Appelé par le viseur quand le joueur regarde cet appât
+        // Appelé quand le joueur vise cet appât
         public void SetHovered() { hovered = true; }
 
-        // Appelé par le viseur au clic : l'appât est choisi et fait un petit bond
+        // Appelé quand l'appât est posé au bout de la canne : il est choisi et fait un petit bond
         public void Pick()
         {
             if (M4_BaitSelector.Instance != null) M4_BaitSelector.Instance.SelectBait(baitIndex);

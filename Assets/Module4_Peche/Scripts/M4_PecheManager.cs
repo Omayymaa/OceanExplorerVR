@@ -32,10 +32,13 @@ namespace OceanExplorer.Module4
             RenderSettings.fogStartDistance = fogStart;
             RenderSettings.fogEndDistance = fogEnd;
 
-            ShowMessage("Espace : lancer la ligne");
-            modeText.text = "Pêche à la canne : Espace lancer, E remonter";
+            ShowMessage("Attrape un appât dans la boîte et pose-le au bout de ta canne");
+            if (modeText != null) modeText.text = "Pêche à la canne : gâchette pour lancer et remonter";
         }
 
-        public void ShowMessage(string msg) { messageText.text = msg; }
+        public void ShowMessage(string msg)
+        {
+            if (messageText != null) messageText.text = msg;
+        }
     }
 }

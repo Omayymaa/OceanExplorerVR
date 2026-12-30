@@ -20,7 +20,7 @@ namespace OceanExplorer.Module4
         [HideInInspector] public M4_FishingRod rod;
         [HideInInspector] public M4_FishAI caughtFish;
         [HideInInspector] public M4_BaitType currentBait;
-        [System.NonSerialized] public M4_TrashOption caughtTrash;   // déchet accroché (null si aucun) - jamais sauvegardé
+        [System.NonSerialized] public M4_TrashOption caughtTrash;   // déchet accroché (null si aucun)
 
         public bool InWater { get; private set; }
         public bool CanBite => InWater && !reeling && caughtFish == null && caughtTrash == null && !baitEaten;
@@ -105,10 +105,10 @@ namespace OceanExplorer.Module4
             if (tc == null) return;
 
             trashTimer += Time.deltaTime;
-            if (trashTimer < tc.checkInterval) return;
+            if (trashTimer < tc.trashInterval) return;
             trashTimer = 0f;
 
-            if (Random.value > tc.chancePerCheck) return;
+            if (Random.value > tc.trashChance) return;
             M4_TrashOption trash = tc.PickRandom();
             if (trash == null) return;
 
@@ -127,7 +127,7 @@ namespace OceanExplorer.Module4
             }
 
             M4_SoundManager.Play(M4_Sound.Bite);
-            M4_PecheManager.Instance.ShowMessage("Quelque chose de lourd est accroché... E pour remonter");
+            M4_PecheManager.Instance.ShowMessage("Quelque chose de lourd est accroché... Gâchette pour remonter");
         }
 
         // Remontée en 2 temps : d'abord à la verticale hors de l'eau, puis vers le bout de la canne par le haut
@@ -156,7 +156,7 @@ namespace OceanExplorer.Module4
             escapeTimer = escapeTime;
             rend.material.color = Color.red;
             M4_SoundManager.Play(M4_Sound.Bite);
-            M4_PecheManager.Instance.ShowMessage("Ça mord ! Appuie vite sur E !");
+            M4_PecheManager.Instance.ShowMessage("Ça mord ! Appuie vite sur la gâchette !");
         }
 
         void FishEscapes()
@@ -170,7 +170,7 @@ namespace OceanExplorer.Module4
             if (baitObject != null) Destroy(baitObject);
 
             M4_SoundManager.Play(M4_Sound.Escape);
-            M4_PecheManager.Instance.ShowMessage("Le poisson s'est échappé avec l'appât... E pour remonter");
+            M4_PecheManager.Instance.ShowMessage("Le poisson s'est échappé avec l'appât... Gâchette pour remonter");
         }
 
         public void StartReel()

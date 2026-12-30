@@ -19,9 +19,9 @@ namespace OceanExplorer.Module4
 
         public M4_TrashOption[] trashItems;
 
-        [Header("Fréquence")]
-        public float checkInterval = 4f;                    // toutes les 4 s d'attente...
-        [Range(0f, 1f)] public float chancePerCheck = 0.2f; // ... 20 % de chance d'accrocher un déchet
+        [Header("Fréquence (déchet rare)")]
+        public float trashInterval = 12f;                  // toutes les 12 s d'attente...
+        [Range(0f, 1f)] public float trashChance = 0.1f;   // ... 10 % de chance d'accrocher un déchet
 
         public int TrashCollected { get; private set; }
 
@@ -43,7 +43,7 @@ namespace OceanExplorer.Module4
             M4_SoundManager.Play(M4_Sound.Trash);
             M4_PecheManager.Instance.ShowMessage(
                 "Déchet remonté : " + trash.displayName + ". " + trash.fact +
-                "\nDéchets retirés de la mer : " + TrashCollected + "   |   Espace pour relancer");
+                "\nDéchets retirés de la mer : " + TrashCollected + "   |   Gâchette pour relancer");
         }
     }
 }

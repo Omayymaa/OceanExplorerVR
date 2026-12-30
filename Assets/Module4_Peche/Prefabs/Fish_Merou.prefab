@@ -14,7 +14,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 83f65734e67086b41acc22fd70829527, type: 2}
     - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
       propertyPath: speciesName
-      value: Merou
+      value: "M\xE9rou"
       objectReference: {fileID: 0}
     - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
       propertyPath: preferences.Array.data[0].bait
