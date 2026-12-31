@@ -17,6 +17,14 @@ PrefabInstance:
       value: 0.2
       objectReference: {fileID: 0}
     - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
+      propertyPath: maxLength
+      value: 0.34
+      objectReference: {fileID: 0}
+    - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
+      propertyPath: minLength
+      value: 0.14
+      objectReference: {fileID: 0}
+    - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
       propertyPath: speciesName
       value: Sar
       objectReference: {fileID: 0}
@@ -310,6 +318,8 @@ MonoBehaviour:
   arcHeight: 0.6
   handOffset: {x: 0, y: 0.04, z: 0.09}
   bucketRadius: 0.4
+  swimAwayTime: 3.5
+  swimAwayDistance: 7
 --- !u!136 &8427848252112303252 stripped
 CapsuleCollider:
   m_CorrespondingSourceObject: {fileID: 7499710618957866720, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}

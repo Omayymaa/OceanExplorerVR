@@ -56,7 +56,7 @@ namespace OceanExplorer.Module4
 
             fish.SetParent(null, true);
             waterScale = fish.localScale.x;
-            landedScale = landed != null && sp != null ? landed.ScaleForLength(sp.landedLength) : waterScale;
+            landedScale = landed != null && sp != null ? landed.ScaleForLength(sp.Length) : waterScale;
 
             Active = true;
             wasBiting = false;

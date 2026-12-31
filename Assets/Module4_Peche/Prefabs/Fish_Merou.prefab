@@ -17,11 +17,23 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
+      propertyPath: maxLength
+      value: 0.58
+      objectReference: {fileID: 0}
+    - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
+      propertyPath: minLength
+      value: 0.32
+      objectReference: {fileID: 0}
+    - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
       propertyPath: speciesName
       value: "M\xE9rou"
       objectReference: {fileID: 0}
     - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
       propertyPath: landedLength
+      value: 0.45
+      objectReference: {fileID: 0}
+    - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
+      propertyPath: legalMinimum
       value: 0.45
       objectReference: {fileID: 0}
     - target: {fileID: 2085342398701528605, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}
@@ -306,6 +318,8 @@ MonoBehaviour:
   arcHeight: 0.6
   handOffset: {x: 0, y: 0.04, z: 0.09}
   bucketRadius: 0.4
+  swimAwayTime: 3.5
+  swimAwayDistance: 7
 --- !u!33 &5277532542671629932 stripped
 MeshFilter:
   m_CorrespondingSourceObject: {fileID: 2728126412982535543, guid: 26bf0bfeb1d810a45b3764212acfa66f, type: 3}

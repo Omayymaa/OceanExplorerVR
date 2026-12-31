@@ -21,7 +21,26 @@ namespace OceanExplorer.Module4
 
         [Header("Combat")]
         [Range(0f, 1f)] public float strength = 0.5f;   // 0 = très facile, 1 = très fort
-        public float landedLength = 0.30f;              // longueur réelle hors de l'eau (mètres)
+
+        [Header("Taille (en mètres)")]
+        public float minLength = 0.15f;                 // plus petit poisson possible
+        public float maxLength = 0.40f;                 // plus grand poisson possible
+        public float legalMinimum = 0.23f;              // taille minimum pour avoir le droit de le garder
+
+        float length;
+
+        // Taille de CE poisson : tirée au hasard une seule fois, arrondie au centimètre
+        public float Length
+        {
+            get
+            {
+                if (length <= 0f) length = Mathf.Round(Random.Range(minLength, maxLength) * 100f) / 100f;
+                return length;
+            }
+        }
+
+        // Assez grand pour être gardé ? (comparaison en centimètres entiers)
+        public bool IsLegal => Mathf.RoundToInt(Length * 100f) >= Mathf.RoundToInt(legalMinimum * 100f);
 
         // Renvoie l'attraction de cet appât (0 si le poisson ne l'aime pas)
         public float GetAttraction(M4_BaitType bait)

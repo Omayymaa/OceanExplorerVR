@@ -175,11 +175,11 @@ namespace OceanExplorer.Module4
 
         void TryCast()
         {
-            // On ne lance pas avec un poisson dans la main
+            // On ne lance pas avec un poisson dans la main ou sur la règle
             M4_LandedFish f = M4_LandedFish.Current;
             if (f != null && f.InHand)
             {
-                M4_PecheManager.Instance.ShowMessage("Pose d'abord ton poisson dans le seau, puis relance.");
+                M4_PecheManager.Instance.ShowMessage("Occupe-toi d'abord de ton poisson : garde-le ou relâche-le.");
                 return;
             }
             Cast();
@@ -303,10 +303,10 @@ namespace OceanExplorer.Module4
 
                 M4_LandedFish landed = hook.caughtFish.GetComponent<M4_LandedFish>();
                 hook.caughtFish = null;
-                if (landed != null) landed.Land(leftHand, sp != null ? sp.landedLength : 0.3f, nom);
+                if (landed != null) landed.Land(leftHand);
 
                 M4_PecheManager.Instance.ShowMessage("Espèce remontée : " + nom + " | Appât : " + castBaitName + lien
-                                                     + ". Attrape-le, puis lâche-le au-dessus du seau");
+                                                     + ". Attrape-le, puis pose-le sur la règle");
             }
             RemoveHook(hook);
         }

@@ -20,6 +20,8 @@ namespace OceanExplorer.Module4
     // À placer sur le personnage Mixamo (le même objet que son Animator).
     public class M4_GuideNPC : MonoBehaviour
     {
+        public static M4_GuideNPC Instance { get; private set; }
+
         [Header("Bulle de dialogue")]
         public GameObject bubble;               // Canvas World Space au-dessus de la tête
         public TMP_Text bubbleText;
@@ -43,6 +45,11 @@ namespace OceanExplorer.Module4
         public AudioClip vDoucement;            // 25_doucement (à générer, étape 6)
         public AudioClip vCasse;                // 26_ligne_cassee (à générer, étape 6)
         public AudioClip vDansMain;             // 27_dans_la_main (à générer, étape 6)
+        public AudioClip vBelleTaille;          // 28_belle_taille (à générer, étape 6)
+        public AudioClip vTropPetit;            // 29_trop_petit (à générer, étape 6)
+        public AudioClip vRelachePetit;         // 30_relache_petit (à générer, étape 6)
+        public AudioClip vRelacheGrand;         // 31_relache_grand (à générer, étape 6)
+        public AudioClip vMesureDabord;         // 32_mesure_dabord (à générer, étape 6)
         public AudioClip[] factVoices;          // 16 à 21_info_..., même ordre que Facts
 
         [Header("Regard vers le joueur (Animator IK)")]
@@ -100,6 +107,8 @@ namespace OceanExplorer.Module4
         float landedTime;
 
         M4_GuideHint mission;   // espèce demandée par le guide
+
+        void Awake() { Instance = this; }
 
         void Start()
         {
@@ -227,6 +236,27 @@ namespace OceanExplorer.Module4
             }
         }
 
+        // ---------- Mesure du poisson (appelé par la règle et par le poisson) ----------
+
+        public void FishMeasured(bool bigEnough)
+        {
+            if (bigEnough) Say("Belle taille, tu peux le garder dans le vivier.", vBelleTaille);
+            else Say("Trop petit, il faut le relâcher pour qu'il grandisse.", vTropPetit);
+        }
+
+        // Le joueur veut garder un poisson pas mesuré, ou trop petit
+        public void FishRefused(bool measured)
+        {
+            if (measured) Say("Trop petit, il faut le relâcher pour qu'il grandisse.", vTropPetit);
+            else Say("Mesure-le d'abord sur la règle.", vMesureDabord);
+        }
+
+        public void FishReleased(bool bigEnough)
+        {
+            if (bigEnough) Say("Tu l'as relâché. C'est bien aussi : la mer en a besoin.", vRelacheGrand);
+            else Say("Voilà, il repart. Il reviendra quand il aura grandi.", vRelachePetit);
+        }
+
         // Réaction au poisson remonté : consigne suivante, ou information sur la mer
         void TalkAboutFish()
         {
@@ -250,7 +280,7 @@ namespace OceanExplorer.Module4
                 if (!handExplained)
                 {
                     handExplained = true;
-                    Say("Le voilà. Attrape-le, puis lâche-le au-dessus du seau.", vDansMain);
+                    Say("Le voilà. Attrape-le, puis pose-le sur la règle pour le mesurer.", vDansMain);
                 }
             }
             else if (trashOnHook)

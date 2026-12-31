@@ -6,9 +6,10 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 namespace OceanExplorer.Module4
 {
     // Poisson remonté : il sort de l'eau, arrive dans la main gauche, puis devient un objet attrapable.
-    // - lâché au-dessus du seau : il est gardé
+    // - posé sur la règle : il est mesuré (M4_MeasuringBoard)
+    // - lâché au-dessus du seau : il est gardé, s'il est mesuré et assez grand ; sinon il revient dans la main
     // - lâché ailleurs sur le bateau : il tombe sur le pont, on peut le reprendre
-    // - tombé à l'eau : il repart en nageant
+    // - lâché dans l'eau : il repart en nageant
     // Composants à avoir sur le prefab : Rigidbody (kinematic), XR Grab Interactable (décoché), Box Collider (décoché).
     public class M4_LandedFish : MonoBehaviour
     {
@@ -28,41 +29,81 @@ namespace OceanExplorer.Module4
         [Header("Rangement")]
         public float bucketRadius = 0.40f;      // distance au seau pour le garder
 
+        [Header("Retour à la mer")]
+        public float swimAwayTime = 3.5f;       // on le voit s'éloigner pendant ce temps
+        public float swimAwayDistance = 7f;
+
         // Vrai tant que le joueur ne l'a pas encore pris lui-même
         public bool WaitingInHand { get; private set; }
         public bool InHand => WaitingInHand || (grab != null && grab.isSelected);
+
+        public bool Measured { get; private set; }
+        public M4_FishSpecies Species { get; private set; }
+
+        // Pour la règle : distance du centre au museau, et demi-épaisseur du poisson couché
+        public float NoseOffset
+        {
+            get
+            {
+                Bounds b = model.sharedMesh.bounds;
+                float nose = (model.transform.localPosition + model.transform.localRotation * new Vector3(b.min.x, 0f, 0f)).z;
+                return nose * transform.localScale.x;
+            }
+        }
+        public float HalfThickness => model.sharedMesh.bounds.extents.z * transform.localScale.x;
+
+        public void SetMeasured() { Measured = true; }
 
         public float ModelLength => model != null ? model.sharedMesh.bounds.size.x * model.transform.localScale.x : 1f;
         public float ScaleForLength(float meters) => meters / Mathf.Max(ModelLength, 0.001f);
 
         Transform hand;
         Rigidbody rb;
-        string species;
         bool onBoard;
+        Animator swimAnim;                      // balancement de nage du modèle
+        Quaternion straight;                    // orientation du modèle au repos
 
         // Le poisson suivant peut redémarrer proprement même si le Domain Reload est désactivé
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Current = null; }
 
-        void Awake() { rb = GetComponent<Rigidbody>(); }
+        void Awake()
+        {
+            rb = GetComponent<Rigidbody>();
+            Species = GetComponent<M4_FishSpecies>();
+            swimAnim = model.GetComponent<Animator>();
+            straight = model.transform.localRotation;
+        }
 
         void OnDestroy() { if (Current == this) Current = null; }
 
         // Appelé par la canne à la fin du combat
-        public void Land(Transform leftHand, float length, string speciesName)
+        public void Land(Transform leftHand)
         {
             Current = this;
             hand = leftHand;
-            species = speciesName;
             WaitingInHand = true;
+            Measured = false;
             onBoard = true;
+            Swim(false);
             gameObject.tag = "Untagged";        // le spawner ne le compte plus
             transform.SetParent(null, true);
             if (swimCollider != null) swimCollider.enabled = false;
-            StartCoroutine(FlyToHand(ScaleForLength(length)));
+            grab.selectEntered.AddListener(OnGrabbed);
+            grab.selectExited.AddListener(OnReleased);
+            StartCoroutine(FlyToHand(ScaleForLength(Species.Length), flightTime, arcHeight));
         }
 
-        IEnumerator FlyToHand(float endScale)
+        // Il ne peut pas être gardé (pas mesuré, ou trop petit) : il revient dans la main
+        void BackToHand()
+        {
+            grab.enabled = false;
+            rb.isKinematic = true;
+            WaitingInHand = true;
+            StartCoroutine(FlyToHand(transform.localScale.x, 0.6f, 0.15f));
+        }
+
+        IEnumerator FlyToHand(float endScale, float time, float arc)
         {
             Vector3 start = transform.position;
             Quaternion startRot = transform.rotation;
@@ -70,11 +111,11 @@ namespace OceanExplorer.Module4
             float t = 0f;
             while (t < 1f)
             {
-                t += Time.deltaTime / flightTime;
+                t += Time.deltaTime / time;
                 float k = Mathf.SmoothStep(0f, 1f, t);
                 HandPose(out Vector3 end, out Quaternion endRot);
                 Vector3 p = Vector3.Lerp(start, end, k);
-                p.y += Mathf.Sin(k * Mathf.PI) * arcHeight;
+                p.y += Mathf.Sin(k * Mathf.PI) * arc;
                 transform.SetPositionAndRotation(p, Quaternion.Slerp(startRot, endRot, k) *
                                                     Quaternion.Euler(0f, Mathf.Sin(t * 30f) * 18f * (1f - k), 0f));
                 transform.localScale = Vector3.one * Mathf.Lerp(startScale, endScale, k);
@@ -88,12 +129,7 @@ namespace OceanExplorer.Module4
                 CharacterController body = FindAnyObjectByType<CharacterController>();
                 if (body != null) Physics.IgnoreCollision(grabCollider, body);   // il ne pousse pas le joueur
             }
-            if (grab != null)
-            {
-                grab.enabled = true;
-                grab.selectEntered.AddListener(OnGrabbed);
-                grab.selectExited.AddListener(OnReleased);
-            }
+            if (grab != null) grab.enabled = true;
         }
 
         // Couché en travers de la main gauche (ou devant les yeux si la manette n'est pas suivie)
@@ -138,7 +174,7 @@ namespace OceanExplorer.Module4
         IEnumerator AfterRelease()
         {
             yield return null;                  // XRI termine d'abord son lâcher
-            if (grab.isSelected) yield break;   // repris tout de suite par l'autre main
+            if (grab.isSelected) yield break;   // repris par l'autre main, ou posé sur la règle
 
             M4_FishBucket bucket = M4_FishBucket.Instance;
             if (bucket != null)
@@ -147,8 +183,17 @@ namespace OceanExplorer.Module4
                 float dy = d.y; d.y = 0f;
                 if (d.magnitude < bucketRadius && dy > -0.1f && dy < 1.6f)
                 {
-                    Leave();
-                    bucket.AddFish(gameObject, species);
+                    if (Measured && Species.IsLegal)
+                    {
+                        Leave();
+                        bucket.AddFish(gameObject, Species.speciesName);
+                        if (M4_FishCatalog.Instance != null) M4_FishCatalog.Instance.Refresh();
+                    }
+                    else
+                    {
+                        if (M4_GuideNPC.Instance != null) M4_GuideNPC.Instance.FishRefused(Measured);
+                        BackToHand();
+                    }
                     yield break;
                 }
             }
@@ -157,23 +202,66 @@ namespace OceanExplorer.Module4
             rb.useGravity = true;
         }
 
-        // Il retombe à l'eau : il retrouve sa taille et repart
+        // Il est relâché : il plonge et s'éloigne en nageant, puis redevient un poisson comme les autres
         void BackToSea()
         {
+            if (M4_GuideNPC.Instance != null) M4_GuideNPC.Instance.FishReleased(Species.IsLegal);
             Leave();
             grab.enabled = false;
             grabCollider.enabled = false;
             rb.isKinematic = true;
+            M4_SoundManager.Play(M4_Sound.Splash);
+            StartCoroutine(SwimAway());
+        }
+
+        IEnumerator SwimAway()
+        {
+            // Direction : à l'opposé du bateau, un peu vers l'avant pour rester visible
+            Transform boat = Boat();
+            Vector3 away = boat != null ? transform.position - boat.position : transform.forward;
+            away.y = 0f;
+            Vector3 side = boat != null ? boat.right * Mathf.Sign(Vector3.Dot(away, boat.right)) : away;
+            Vector3 dir = (side + (boat != null ? boat.forward * 0.7f : Vector3.zero)).normalized;
+
+            Vector3 p = transform.position;
+            Vector3 start = p;
+            Quaternion q0 = transform.rotation;
+            float t = 0f;
+            while (t < 1f)
+            {
+                t += Time.deltaTime / swimAwayTime;
+                float k = Mathf.Clamp01(t);
+                // Il hésite un instant, puis accélère et descend
+                Vector3 next = start + dir * (swimAwayDistance * k * k) + Vector3.down * (0.25f * Mathf.Sqrt(k) + 2.2f * k * k);
+                Vector3 look = next - p;
+                p = next;
+                Quaternion q = look.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(look + dir * 0.002f) : transform.rotation;
+                transform.SetPositionAndRotation(p, Quaternion.Slerp(q0, q, k * 5f));
+                yield return null;
+            }
+
             if (swimCollider != null) swimCollider.enabled = true;
             gameObject.tag = "Fish";
-            M4_SoundManager.Play(M4_Sound.Splash);
-            GetComponent<M4_FishAI>().Release(transform.position);
+            GetComponent<M4_FishAI>().Release(start);
+        }
+
+        static Transform Boat()
+        {
+            return M4_FishBucket.Instance != null ? M4_FishBucket.Instance.transform.parent : null;
+        }
+
+        // Hors de l'eau, le modèle reste droit (sinon il se tord sur la règle) ; dans l'eau, il ondule
+        void Swim(bool on)
+        {
+            if (swimAnim != null) swimAnim.enabled = on;
+            if (!on) model.transform.localRotation = straight;
         }
 
         // Ce n'est plus « le poisson en cours »
         void Leave()
         {
             onBoard = false;
+            Swim(true);
             grab.selectEntered.RemoveListener(OnGrabbed);
             grab.selectExited.RemoveListener(OnReleased);
             if (Current == this) Current = null;

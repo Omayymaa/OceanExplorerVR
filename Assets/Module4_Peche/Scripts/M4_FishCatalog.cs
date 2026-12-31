@@ -145,6 +145,18 @@ namespace OceanExplorer.Module4
                 StartCoroutine(GuideSays("Regarde ton carnet sur le pupitre : la page de ce poisson s'est colorée. Trouve les autres espèces !", vFirstPage));
         }
 
+        // Un poisson vient d'être gardé : la page affichée se met à jour
+        public void Refresh()
+        {
+            if (!flipping) ShowSpread(spread);
+        }
+
+        // Nombre de poissons gardés de cette espèce (le compteur est dans M4_FishBucket)
+        static int Kept(string species)
+        {
+            return M4_FishBucket.Instance != null ? M4_FishBucket.Instance.Count(species) : 0;
+        }
+
         int Find(string species)
         {
             string key = Normalize(species);
@@ -287,7 +299,7 @@ namespace OceanExplorer.Module4
                     f.picture.color = e.caught || e.pictureGrey != null ? Color.white : new Color(0.4f, 0.4f, 0.4f);
                     f.title.text = e.speciesName;
                     f.subtitle.text = e.latinName;
-                    f.body.text = e.caught ? "Pêché !" : "Pas encore pêché...";
+                    f.body.text = e.caught ? "Pêché !\nGardés : " + Kept(e.speciesName) : "Pas encore pêché...";
                     f.footer.text = (s * 2).ToString();
                     if (e.caught) ShowStamp(f, "PÊCHÉ");
                     f.hint.text = "<  Retour";
