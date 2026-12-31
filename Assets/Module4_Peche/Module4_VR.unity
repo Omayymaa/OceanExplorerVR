@@ -8938,7 +8938,7 @@ MonoBehaviour:
   splash: {fileID: 53049520}
   rightHaptics: {fileID: 1185395037}
   leftHaptics: {fileID: 1154384911}
-  metersPerTurn: 0.6
+  metersPerTurn: 0.45
   landDistance: 1.4
   maxDistance: 11
   redZone: 0.8

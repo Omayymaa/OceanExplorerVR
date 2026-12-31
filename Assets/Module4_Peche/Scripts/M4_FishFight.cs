@@ -17,7 +17,7 @@ namespace OceanExplorer.Module4
         public HapticImpulsePlayer leftHaptics;     // manette qui mouline
 
         [Header("Ligne")]
-        public float metersPerTurn = 0.6f;         // ligne ramenée par tour de manivelle
+        public float metersPerTurn = 0.45f;        // ligne ramenée par tour de manivelle
         public float landDistance = 1.4f;           // le poisson est au bateau
         public float maxDistance = 11f;
 
@@ -167,7 +167,7 @@ namespace OceanExplorer.Module4
             Vector3 dir = d > 0.01f ? toTip / d : -rod.rodTip.forward;
             Vector3 sideDir = Vector3.Cross(Vector3.up, dir);
 
-            float gain = turns * metersPerTurn * (1f - 0.25f * strength) * (Pulling ? 0.25f : 1f);
+            float gain = turns * metersPerTurn * (Pulling ? 0.1f : 1f);
             float run = Pulling ? 0.2f + 0.2f * strength : 0.04f;
             if (d > maxDistance) run = 0f;
 
