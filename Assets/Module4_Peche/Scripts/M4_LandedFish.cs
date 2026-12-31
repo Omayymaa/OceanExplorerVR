@@ -10,6 +10,7 @@ namespace OceanExplorer.Module4
     // - lâché au-dessus du seau : il est gardé, s'il est mesuré et assez grand ; sinon il revient dans la main
     // - lâché ailleurs sur le bateau : il tombe sur le pont, on peut le reprendre
     // - lâché dans l'eau : il repart en nageant
+    // Si on lâche en visant la règle, le seau ou l'eau (rayon de la main), il va jusque-là tout seul.
     // Composants à avoir sur le prefab : Rigidbody (kinematic), XR Grab Interactable (décoché), Box Collider (décoché).
     public class M4_LandedFish : MonoBehaviour
     {
@@ -28,6 +29,12 @@ namespace OceanExplorer.Module4
 
         [Header("Rangement")]
         public float bucketRadius = 0.40f;      // distance au seau pour le garder
+
+        [Header("Aide à la visée quand on lâche")]
+        public M4_MeasuringBoard board;         // laisser vide = trouvée automatiquement
+        public float aimRadius = 0.30f;         // écart accepté entre le rayon et la règle ou le seau
+        public float aimDistance = 3f;          // distance max de la règle ou du seau
+        public float farHold = 0.35f;           // au-delà, le poisson est tenu « de loin », au bout du rayon
 
         [Header("Retour à la mer")]
         public float swimAwayTime = 3.5f;       // on le voit s'éloigner pendant ce temps
@@ -168,13 +175,19 @@ namespace OceanExplorer.Module4
         void OnReleased(SelectExitEventArgs args)
         {
             if (args.isCanceled || !isActiveAndEnabled) return;
-            StartCoroutine(AfterRelease());
+            StartCoroutine(AfterRelease(args.interactorObject.transform));
         }
 
-        IEnumerator AfterRelease()
+        IEnumerator AfterRelease(Transform from)
         {
             yield return null;                  // XRI termine d'abord son lâcher
             if (grab.isSelected) yield break;   // repris par l'autre main, ou posé sur la règle
+
+            if (AimedPlace(from, out Vector3 place))
+            {
+                yield return FlyTo(place);
+                if (grab.isSelected) yield break;   // la règle ou la main l'a pris au passage
+            }
 
             M4_FishBucket bucket = M4_FishBucket.Instance;
             if (bucket != null)
@@ -200,6 +213,57 @@ namespace OceanExplorer.Module4
 
             rb.isKinematic = false;
             rb.useGravity = true;
+        }
+
+        // Où le joueur vise-t-il en lâchant ? La règle, le seau, ou l'eau (seulement s'il tient le poisson de loin,
+        // pour qu'un poisson lâché de la main tombe simplement à ses pieds)
+        bool AimedPlace(Transform from, out Vector3 place)
+        {
+            place = Vector3.zero;
+            if (from == null) return false;
+            Ray ray = new Ray(from.position, from.forward);
+
+            if (board == null) board = FindAnyObjectByType<M4_MeasuringBoard>();
+            if (board != null && !board.socket.hasSelection)
+            {
+                place = board.transform.TransformPoint(board.zero + new Vector3(0.30f, 0.10f, 0f));
+                if (NearRay(ray, place)) return true;
+            }
+
+            if (M4_FishBucket.Instance != null)
+            {
+                place = M4_FishBucket.Instance.transform.position + Vector3.up * 0.45f;
+                if (NearRay(ray, place)) return true;
+            }
+
+            if (Vector3.Distance(from.position, transform.position) < farHold || ray.direction.y > -0.05f) return false;
+            float d = ray.origin.y / -ray.direction.y;      // la mer est à la hauteur 0
+            if (d > 10f) return false;
+            foreach (RaycastHit hit in Physics.RaycastAll(ray, d, ~0, QueryTriggerInteraction.Ignore))
+                if (Boat() != null && hit.collider.transform.IsChildOf(Boat())) return false;   // il vise le bateau
+            place = ray.GetPoint(d);
+            return true;
+        }
+
+        bool NearRay(Ray ray, Vector3 point)
+        {
+            float along = Vector3.Dot(point - ray.origin, ray.direction);
+            return along > 0f && along < aimDistance && Vector3.Distance(ray.GetPoint(along), point) < aimRadius;
+        }
+
+        // Petit vol en arc jusqu'à l'endroit visé
+        IEnumerator FlyTo(Vector3 end)
+        {
+            rb.isKinematic = true;
+            Vector3 start = transform.position;
+            float t = 0f;
+            while (t < 1f && !grab.isSelected)
+            {
+                t += Time.deltaTime / 0.5f;
+                float k = Mathf.SmoothStep(0f, 1f, t);
+                transform.position = Vector3.Lerp(start, end, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 0.25f);
+                yield return null;
+            }
         }
 
         // Il est relâché : il plonge et s'éloigne en nageant, puis redevient un poisson comme les autres
