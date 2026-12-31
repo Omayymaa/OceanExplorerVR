@@ -817,10 +817,10 @@ MonoBehaviour:
   floorY: 10
   surfaceColor: {r: 0.1, g: 0.45, b: 0.7, a: 1}
   deepColor: {r: 0.03, g: 0.24, b: 0.42, a: 1}
-  surfaceDensity: 0.018
+  surfaceDensity: 0.025
   deepDensity: 0.03
   matchBackground: 1
-  farClip: 120
+  farClip: 70
   lightShafts: 1
   shaftCount: 5
   shaftRadius: 22
@@ -1237,6 +1237,53 @@ MonoBehaviour:
   dotPx: 9
   catchGoal: 10
   fadeSpeed: 6
+--- !u!1 &110602545
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 110602546}
+  - component: {fileID: 110602547}
+  m_Layer: 0
+  m_Name: M2_AnimatorCulling
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &110602546
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 110602545}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &110602547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 110602545}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfb69dba289cd0f498ced63525fe17f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimatorCulling
+  delay: 2
+  repeatEvery: 0
+  mode: 1
 --- !u!1 &137544676
 GameObject:
   m_ObjectHideFlags: 0
@@ -2546,27 +2593,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_DecorScatter
   items:
   - prefab: {fileID: 7505064655811475356, guid: 73f3d03f2b7fb9e43b9ef5b169c9c176, type: 3}
-    count: 60
+    count: 50
     baseScale: 1
     randomScale: 0.3
     yOffset: 0
   - prefab: {fileID: 861150533838961029, guid: 7c3d0acef8072bd43bd3509c9a7c9524, type: 3}
-    count: 60
+    count: 50
     baseScale: 1
     randomScale: 0.5
     yOffset: 0
   - prefab: {fileID: 4459257646585617581, guid: 054e06266337ab64e8a20c5f5568efd0, type: 3}
-    count: 60
+    count: 50
     baseScale: 1
     randomScale: 0.5
     yOffset: 0
   - prefab: {fileID: 2578336536092839530, guid: 981b3da239f0ce148aee692cee7715f7, type: 3}
-    count: 60
+    count: 50
     baseScale: 1
     randomScale: 0.5
     yOffset: 0
   - prefab: {fileID: 1150117868527129503, guid: 46f2e094c2d101144a597ba69efea075, type: 3}
-    count: 40
+    count: 30
     baseScale: 2
     randomScale: 0.25
     yOffset: 0
@@ -2576,22 +2623,22 @@ MonoBehaviour:
     randomScale: 0.25
     yOffset: 0
   - prefab: {fileID: 7256504694905399534, guid: cd2454fc4812db44aa634e3d09fd17c2, type: 3}
-    count: 80
+    count: 70
     baseScale: 0.8
     randomScale: 0.5
     yOffset: 0
   - prefab: {fileID: 7529371318423951243, guid: dd377d605e612d640999b1e6999260c8, type: 3}
-    count: 50
-    baseScale: 1
-    randomScale: 0.5
-    yOffset: 0
-  - prefab: {fileID: 4053751660639941681, guid: 1f9b814391b252a44adde84a5c4725c3, type: 3}
     count: 40
     baseScale: 1
     randomScale: 0.5
     yOffset: 0
+  - prefab: {fileID: 4053751660639941681, guid: 1f9b814391b252a44adde84a5c4725c3, type: 3}
+    count: 30
+    baseScale: 1
+    randomScale: 0.5
+    yOffset: 0
   - prefab: {fileID: 919132149155446097, guid: 28a7abcf4feb232468b64e3c0827e437, type: 3}
-    count: 100
+    count: 90
     baseScale: 1
     randomScale: 0.5
     yOffset: 0
@@ -3046,9 +3093,9 @@ MonoBehaviour:
   - {fileID: 1840946921741325816, guid: 1b8bf38a9f952d54798b18002c0c0e08, type: 3}
   turtlePrefabs:
   - {fileID: 8724864798623519679, guid: 31cb0dfcf0457c844b87e82bf4fea6b7, type: 3}
-  fishCount: 80
-  crabCount: 6
-  turtleCount: 1
+  fishCount: 60
+  crabCount: 5
+  turtleCount: 0
   areaMin: {x: 180, y: 11, z: 30}
   areaMax: {x: 218, y: 14, z: 82}
   wholeMap: 0
@@ -7576,7 +7623,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &721412214
 Transform:
   m_ObjectHideFlags: 0
@@ -7609,7 +7656,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 721412213}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
   m_Name: 
@@ -16152,7 +16199,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1828760767
 Transform:
   m_ObjectHideFlags: 0
@@ -16248,9 +16295,9 @@ MonoBehaviour:
   - {fileID: 1840946921741325816, guid: 1b8bf38a9f952d54798b18002c0c0e08, type: 3}
   turtlePrefabs:
   - {fileID: 8724864798623519679, guid: 31cb0dfcf0457c844b87e82bf4fea6b7, type: 3}
-  fishCount: 400
-  crabCount: 35
-  turtleCount: 15
+  fishCount: 350
+  crabCount: 30
+  turtleCount: 5
   areaMin: {x: -90, y: 12, z: -90}
   areaMax: {x: 190, y: 28, z: 190}
   wholeMap: 1
@@ -16910,7 +16957,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -18243,3 +18290,4 @@ SceneRoots:
   - {fileID: 933324967}
   - {fileID: 1956951549}
   - {fileID: 1115189192}
+  - {fileID: 110602546}
