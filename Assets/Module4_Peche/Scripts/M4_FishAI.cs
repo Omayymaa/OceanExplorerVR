@@ -17,6 +17,7 @@ namespace OceanExplorer.Module4
         float baseSpeed;
         float thinkTimer;
         bool caught;
+        Vector3 baseScale;                 // taille dans l'eau
 
         M4_Hook judgedHook;                // dernier hameçon déjà "jugé" par ce poisson
         bool interested;                   // l'appât de cet hameçon lui plaît-il ?
@@ -26,6 +27,7 @@ namespace OceanExplorer.Module4
         {
             agent = GetComponent<NavMeshAgent>();
             species = GetComponent<M4_FishSpecies>();
+            baseScale = transform.localScale;
             baseSpeed = Random.Range(2f, 4f);
             agent.speed = baseSpeed;
             Wander();
@@ -110,6 +112,7 @@ namespace OceanExplorer.Module4
         {
             transform.SetParent(null, true);
             transform.rotation = Quaternion.identity;
+            transform.localScale = baseScale;   // le combat réduit sa taille : il la retrouve
             caught = false;
             agent.enabled = true;
 

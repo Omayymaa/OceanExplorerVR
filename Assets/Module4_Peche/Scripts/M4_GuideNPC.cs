@@ -39,6 +39,10 @@ namespace OceanExplorer.Module4
         public AudioClip vRien;                 // 09_rien
         public AudioClip vMauvais;              // 14_mauvais
         public AudioClip vReussi;               // 15_reussi
+        public AudioClip vCombat;               // 24_combat (à générer, étape 6)
+        public AudioClip vDoucement;            // 25_doucement (à générer, étape 6)
+        public AudioClip vCasse;                // 26_ligne_cassee (à générer, étape 6)
+        public AudioClip vDansMain;             // 27_dans_la_main (à générer, étape 6)
         public AudioClip[] factVoices;          // 16 à 21_info_..., même ordre que Facts
 
         [Header("Regard vers le joueur (Animator IK)")]
@@ -86,6 +90,15 @@ namespace OceanExplorer.Module4
         bool biteAnnounced;
         bool trashOnHook;
 
+        // Suivi du combat et du poisson remonté
+        M4_FishingRod rod;
+        M4_FishFight fight;
+        bool fightAnnounced;
+        bool redAnnounced;
+        bool handExplained;     // la consigne « dans la main » n'est dite qu'une fois
+        string landedName;      // poisson remonté dont Ali n'a pas encore parlé
+        float landedTime;
+
         M4_GuideHint mission;   // espèce demandée par le guide
 
         void Start()
@@ -93,6 +106,8 @@ namespace OceanExplorer.Module4
             anim = GetComponent<Animator>();
             if (playerCamera == null && Camera.main != null) playerCamera = Camera.main.transform;
             if (bubble != null) bubble.SetActive(false);
+            rod = FindAnyObjectByType<M4_FishingRod>();
+            fight = FindAnyObjectByType<M4_FishFight>();
             StartCoroutine(Intro());
         }
 
@@ -134,6 +149,10 @@ namespace OceanExplorer.Module4
             }
 
             TrackHook();
+
+            // Le poisson est rangé (ou reparti) : Ali donne sa consigne, sans couper la phrase en cours
+            if (landedName != null && M4_LandedFish.Current == null && talkTimer <= 0f && Time.time - landedTime > 7f)
+                TalkAboutFish();
         }
 
         // Recherche et suivi de l'hameçon lancé par le joueur
@@ -154,6 +173,9 @@ namespace OceanExplorer.Module4
                 hadHook = true;
                 fishName = null;
                 biteAnnounced = false;
+                fightAnnounced = false;
+                redAnnounced = false;
+                if (landedName != null) TalkAboutFish();   // relancé sans ranger le poisson
                 trashOnHook = false;
 
                 if (step == Step.Intro || step == Step.ChooseBait || step == Step.Cast)
@@ -173,6 +195,7 @@ namespace OceanExplorer.Module4
                     biteAnnounced = true;
                     Say("Ça mord ! Appuie vite sur la gâchette pour remonter !", vMord);
                 }
+                if (tracked.Fighting) FollowFight();
             }
             else if (fishName != null && !tracked.Reeling)
             {
@@ -189,13 +212,46 @@ namespace OceanExplorer.Module4
             }
         }
 
+        // Pendant le combat : la consigne au début, puis un conseil la première fois que la jauge est rouge
+        void FollowFight()
+        {
+            if (!fightAnnounced)
+            {
+                fightAnnounced = true;
+                Say("Il est ferré. Tourne ta main gauche près du moulinet pour ramener la ligne. Quand il tire, laisse-le faire.", vCombat);
+            }
+            else if (!redAnnounced && fight != null && fight.InRed)
+            {
+                redAnnounced = true;
+                Say("Doucement... il tire. Arrête de mouliner un instant.", vDoucement);
+            }
+        }
+
+        // Réaction au poisson remonté : consigne suivante, ou information sur la mer
+        void TalkAboutFish()
+        {
+            string caught = landedName;
+            landedName = null;
+            if (step == Step.Mission) CheckMission(caught);
+            else if (step == Step.Free) Talk();   // il raconte une info sur la mer, avec sa voix
+            else StartMission(caught);
+        }
+
         void HookReturned()
         {
-            if (fishName != null)
+            if (rod != null && rod.LineJustBroke)
             {
-                if (step == Step.Mission) CheckMission(fishName);
-                else if (step == Step.Free) Talk();   // il raconte une info sur la mer, avec sa voix
-                else StartMission(fishName);
+                Say("La ligne a cassé, ça arrive. Quand le poisson tire, relâche : ne mouline que lorsqu'il se calme.", vCasse);
+            }
+            else if (fishName != null && M4_LandedFish.Current != null)
+            {
+                landedName = fishName;
+                landedTime = Time.time;
+                if (!handExplained)
+                {
+                    handExplained = true;
+                    Say("Le voilà. Attrape-le, puis lâche-le au-dessus du seau.", vDansMain);
+                }
             }
             else if (trashOnHook)
             {

@@ -25,6 +25,7 @@ namespace OceanExplorer.Module4
         public bool InWater { get; private set; }
         public bool CanBite => InWater && !reeling && caughtFish == null && caughtTrash == null && !baitEaten;
         public bool Reeling => reeling;
+        public bool Fighting { get; private set; }   // combat en cours : M4_FishFight déplace le poisson et l'hameçon
 
         bool reeling;
         bool lifted;                      // remontée : étape 1 (monter) terminée ?
@@ -73,6 +74,8 @@ namespace OceanExplorer.Module4
 
         void Update()
         {
+            if (Fighting) return;
+
             if (reeling)
             {
                 Reel();
@@ -171,6 +174,15 @@ namespace OceanExplorer.Module4
 
             M4_SoundManager.Play(M4_Sound.Escape);
             M4_PecheManager.Instance.ShowMessage("Le poisson s'est échappé avec l'appât... Gâchette pour remonter");
+        }
+
+        // Le joueur a ferré à temps : le poisson ne s'échappe plus tout seul, le combat commence
+        public void StartFight()
+        {
+            Fighting = true;
+            rb.isKinematic = true;
+            rend.material.color = Color.white;
+            if (baitObject != null) Destroy(baitObject);
         }
 
         public void StartReel()

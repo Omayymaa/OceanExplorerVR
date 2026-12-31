@@ -19,6 +19,10 @@ namespace OceanExplorer.Module4
         public string speciesName = "Dorade";
         public M4_BaitPreference[] preferences;
 
+        [Header("Combat")]
+        [Range(0f, 1f)] public float strength = 0.5f;   // 0 = très facile, 1 = très fort
+        public float landedLength = 0.30f;              // longueur réelle hors de l'eau (mètres)
+
         // Renvoie l'attraction de cet appât (0 si le poisson ne l'aime pas)
         public float GetAttraction(M4_BaitType bait)
         {

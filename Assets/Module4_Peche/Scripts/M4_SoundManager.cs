@@ -88,6 +88,7 @@ namespace OceanExplorer.Module4
             if (Instance == null || Instance.reelSource == null || Instance.reel == null) return;
             Instance.reelSource.clip = Instance.reel;
             Instance.reelSource.loop = true;
+            Instance.reelSource.pitch = 1f;
             Instance.reelSource.Play();
         }
 
@@ -95,6 +96,20 @@ namespace OceanExplorer.Module4
         {
             if (Instance == null || Instance.reelSource == null) return;
             Instance.reelSource.Stop();
+            Instance.reelSource.pitch = 1f;
+        }
+
+        // Pendant le combat : le son du moulinet suit la vitesse de la manivelle (tours par seconde)
+        public static void ReelSpeed(float turnsPerSecond)
+        {
+            if (Instance == null || Instance.reelSource == null) return;
+            if (turnsPerSecond < 0.15f)
+            {
+                if (Instance.reelSource.isPlaying) StopReel();
+                return;
+            }
+            if (!Instance.reelSource.isPlaying) StartReel();
+            Instance.reelSource.pitch = Mathf.Lerp(0.75f, 1.5f, turnsPerSecond / 3f);
         }
 
         AudioClip GetClip(M4_Sound sound)
