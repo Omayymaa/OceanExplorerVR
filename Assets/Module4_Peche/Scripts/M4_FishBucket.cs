@@ -5,7 +5,8 @@ using UnityEngine.AI;
 
 namespace OceanExplorer.Module4
 {
-    // Seau sur le pont : le poisson remonté saute tout seul dedans (petit vol en arc)
+    // Seau sur le pont : le poisson remonté saute tout seul dedans (petit vol en arc).
+    // Sert aussi de base au vivier (M4_FishTank), qui change seulement la façon de placer les poissons.
     public class M4_FishBucket : MonoBehaviour
     {
         public static M4_FishBucket Instance { get; private set; }
@@ -32,7 +33,7 @@ namespace OceanExplorer.Module4
             if (fishSpot == null) fishSpot = transform;
         }
 
-        // Combien de poissons de cette espèce sont dans le seau
+        // Combien de poissons de cette espèce sont gardés
         public int Count(string species)
         {
             return countBySpecies.TryGetValue(species, out int n) ? n : 0;
@@ -51,10 +52,21 @@ namespace OceanExplorer.Module4
             Rigidbody rb = fish.GetComponent<Rigidbody>();
             if (rb != null) rb.isKinematic = true;
 
-            // 2) Il devient enfant du seau
+            // 2) Il devient enfant du seau (ou du vivier)
             fish.transform.SetParent(fishSpot, true);
 
-            // 3) Taille adaptée au seau
+            // 3) Il va à sa place
+            Place(fish, species);
+
+            // 4) Comptage
+            Total++;
+            countBySpecies[species] = Count(species) + 1;
+        }
+
+        // Placement dans le seau : posé au fond, un peu au hasard
+        protected virtual void Place(GameObject fish, string species)
+        {
+            // Taille adaptée au seau
             Renderer[] rends = fish.GetComponentsInChildren<Renderer>();
             if (rends.Length > 0)
             {
@@ -64,16 +76,11 @@ namespace OceanExplorer.Module4
                 if (size > 0.0001f) fish.transform.localScale *= fishLength / size;
             }
 
-            // 4) Place finale au fond du seau, un peu au hasard
             Vector2 r2 = Random.insideUnitCircle * spread;
             Vector3 endLocal = new Vector3(r2.x, stackHeight * (fishes.Count % 3), r2.y);
             Quaternion endRot = fishSpot.rotation * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             StartCoroutine(Fly(fish, endLocal, endRot));
-
-            // 5) Comptage
             fishes.Enqueue(fish);
-            Total++;
-            countBySpecies[species] = Count(species) + 1;
 
             // Pas trop de poissons visibles dans le seau
             while (fishes.Count > maxVisible)

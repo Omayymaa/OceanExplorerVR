@@ -8,7 +8,9 @@ namespace OceanExplorer.Module4
     {
         static bool IsFish(IXRInteractable i)
         {
-            return i != null && i.transform != null && i.transform.GetComponent<M4_LandedFish>() != null;
+            if (i == null || i.transform == null) return false;
+            M4_LandedFish fish = i.transform.GetComponent<M4_LandedFish>();
+            return fish != null && !fish.IgnoreBoard;   // pas s'il vole vers le vivier ou l'eau
         }
 
         public override bool CanHover(IXRHoverInteractable interactable)

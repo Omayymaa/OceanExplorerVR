@@ -7,10 +7,10 @@ namespace OceanExplorer.Module4
 {
     // Poisson remonté : il sort de l'eau, arrive dans la main gauche, puis devient un objet attrapable.
     // - posé sur la règle : il est mesuré (M4_MeasuringBoard)
-    // - lâché au-dessus du seau : il est gardé, s'il est mesuré et assez grand ; sinon il revient dans la main
+    // - lâché au-dessus du vivier : il est gardé, s'il est mesuré et assez grand ; sinon il revient dans la main
     // - lâché ailleurs sur le bateau : il tombe sur le pont, on peut le reprendre
     // - lâché dans l'eau : il repart en nageant
-    // Si on lâche en visant la règle, le seau ou l'eau (rayon de la main), il va jusque-là tout seul.
+    // Si on lâche en visant la règle, le vivier ou l'eau (rayon de la main), il va jusque-là tout seul.
     // Composants à avoir sur le prefab : Rigidbody (kinematic), XR Grab Interactable (décoché), Box Collider (décoché).
     public class M4_LandedFish : MonoBehaviour
     {
@@ -28,12 +28,12 @@ namespace OceanExplorer.Module4
         public Vector3 handOffset = new Vector3(0f, 0.04f, 0.09f);
 
         [Header("Rangement")]
-        public float bucketRadius = 0.40f;      // distance au seau pour le garder
+        public float bucketRadius = 0.40f;      // distance au vivier pour le garder
 
         [Header("Aide à la visée quand on lâche")]
         public M4_MeasuringBoard board;         // laisser vide = trouvée automatiquement
-        public float aimRadius = 0.30f;         // écart accepté entre le rayon et la règle ou le seau
-        public float aimDistance = 3f;          // distance max de la règle ou du seau
+        public float aimRadius = 0.30f;         // écart accepté entre le rayon et la règle ou le vivier
+        public float aimDistance = 3f;          // distance max de la règle ou du vivier
         public float farHold = 0.35f;           // au-delà, le poisson est tenu « de loin », au bout du rayon
 
         [Header("Retour à la mer")]
@@ -43,6 +43,9 @@ namespace OceanExplorer.Module4
         // Vrai tant que le joueur ne l'a pas encore pris lui-même
         public bool WaitingInHand { get; private set; }
         public bool InHand => WaitingInHand || (grab != null && grab.isSelected);
+
+        // Vrai pendant qu'il vole vers le vivier ou l'eau : la règle ne doit pas l'attraper au passage
+        public bool IgnoreBoard { get; private set; }
 
         public bool Measured { get; private set; }
         public M4_FishSpecies Species { get; private set; }
@@ -180,12 +183,18 @@ namespace OceanExplorer.Module4
 
         IEnumerator AfterRelease(Transform from)
         {
+            bool aimed = AimedPlace(from, out Vector3 place);
             yield return null;                  // XRI termine d'abord son lâcher
-            if (grab.isSelected) yield break;   // repris par l'autre main, ou posé sur la règle
+            if (grab.isSelected)                // repris par l'autre main, ou posé sur la règle
+            {
+                IgnoreBoard = false;
+                yield break;
+            }
 
-            if (AimedPlace(from, out Vector3 place))
+            if (aimed)
             {
                 yield return FlyTo(place);
+                IgnoreBoard = false;
                 if (grab.isSelected) yield break;   // la règle ou la main l'a pris au passage
             }
 
@@ -215,8 +224,9 @@ namespace OceanExplorer.Module4
             rb.useGravity = true;
         }
 
-        // Où le joueur vise-t-il en lâchant ? La règle, le seau, ou l'eau (seulement s'il tient le poisson de loin,
-        // pour qu'un poisson lâché de la main tombe simplement à ses pieds)
+        // Où le joueur vise-t-il en lâchant ? La règle ou le vivier (le plus proche du rayon),
+        // sinon l'eau. Un poisson pas encore mesuré, lâché de la main, tombe simplement sur le pont :
+        // on ne le perd pas par erreur.
         bool AimedPlace(Transform from, out Vector3 place)
         {
             place = Vector3.zero;
@@ -224,31 +234,43 @@ namespace OceanExplorer.Module4
             Ray ray = new Ray(from.position, from.forward);
 
             if (board == null) board = FindAnyObjectByType<M4_MeasuringBoard>();
+
+            // Tenu dans la main juste au-dessus de la règle : elle le prend, peu importe où pointe la main
+            bool near = Vector3.Distance(from.position, transform.position) < farHold;
+            if (near && board != null && board.socket.IsHovering(grab as IXRHoverInteractable)) return false;
+
+            float best = aimRadius;
+            bool found = false;
             if (board != null && !board.socket.hasSelection)
             {
-                place = board.transform.TransformPoint(board.zero + new Vector3(0.30f, 0.10f, 0f));
-                if (NearRay(ray, place)) return true;
+                Vector3 p = board.transform.TransformPoint(board.zero + new Vector3(0.30f, 0.10f, 0f));
+                float gap = RayGap(ray, p);
+                if (gap < best) { best = gap; place = p; found = true; }
             }
-
             if (M4_FishBucket.Instance != null)
             {
-                place = M4_FishBucket.Instance.transform.position + Vector3.up * 0.45f;
-                if (NearRay(ray, place)) return true;
+                Vector3 p = M4_FishBucket.Instance.transform.position + Vector3.up * 0.45f;
+                float gap = RayGap(ray, p);
+                if (gap < best) { place = p; found = true; IgnoreBoard = true; }
             }
+            if (found) return true;
 
-            if (Vector3.Distance(from.position, transform.position) < farHold || ray.direction.y > -0.05f) return false;
+            if ((near && !Measured) || ray.direction.y > -0.05f) return false;
             float d = ray.origin.y / -ray.direction.y;      // la mer est à la hauteur 0
             if (d > 10f) return false;
             foreach (RaycastHit hit in Physics.RaycastAll(ray, d, ~0, QueryTriggerInteraction.Ignore))
                 if (Boat() != null && hit.collider.transform.IsChildOf(Boat())) return false;   // il vise le bateau
             place = ray.GetPoint(d);
+            IgnoreBoard = true;
             return true;
         }
 
-        bool NearRay(Ray ray, Vector3 point)
+        // Écart entre le rayon et un point (infini s'il est derrière ou trop loin)
+        float RayGap(Ray ray, Vector3 point)
         {
             float along = Vector3.Dot(point - ray.origin, ray.direction);
-            return along > 0f && along < aimDistance && Vector3.Distance(ray.GetPoint(along), point) < aimRadius;
+            if (along <= 0f || along > aimDistance) return Mathf.Infinity;
+            return Vector3.Distance(ray.GetPoint(along), point);
         }
 
         // Petit vol en arc jusqu'à l'endroit visé
