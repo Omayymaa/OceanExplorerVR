@@ -8,6 +8,7 @@ namespace OceanExplorer.Module4
     public class M4_RodBend : MonoBehaviour
     {
         public SkinnedMeshRenderer rodModel;    // Canne_Modele
+        public SkinnedMeshRenderer rodGlow;     // Brillance_Canne_Modele (guidage) : plie avec la canne
         public Transform rodTip;                // RodTip
         public string downShape = "Plie_Bas";
         public string sideShape = "Plie_Cote";
@@ -51,6 +52,11 @@ namespace OceanExplorer.Module4
 
             rodModel.SetBlendShapeWeight(down, current.y * 100f);
             rodModel.SetBlendShapeWeight(side, current.x * 100f);
+            if (rodGlow != null)
+            {
+                rodGlow.SetBlendShapeWeight(down, current.y * 100f);
+                rodGlow.SetBlendShapeWeight(side, current.x * 100f);
+            }
             rodTip.localPosition = tipRest + downOffset * current.y + sideOffset * current.x;
         }
     }

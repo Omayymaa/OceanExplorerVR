@@ -27,6 +27,9 @@ namespace OceanExplorer.Module4
         public M4_BaitOption Current => (baits != null && baits.Length > 0) ? baits[current] : null;
         public int CurrentIndex => current;
 
+        // Nombre de fois que le joueur a posé un appât sur la canne (même s'il reprend le même)
+        public int Picks { get; private set; }
+
         void Awake()
         {
             Instance = this;
@@ -42,6 +45,7 @@ namespace OceanExplorer.Module4
         {
             if (baits == null || index < 0 || index >= baits.Length) return;
             current = index;
+            Picks++;
             RefreshText();
             if (M4_PecheManager.Instance != null)
                 M4_PecheManager.Instance.ShowMessage("Appât choisi : " + baits[current].displayName + " (au prochain lancer)");

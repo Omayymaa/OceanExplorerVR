@@ -68,7 +68,6 @@ namespace OceanExplorer.Module4
         public M4_GuideNPC guide;
         public AudioClip vFirstPage;             // 22_carnet_page
         public AudioClip vComplete;              // 23_carnet_complet
-        public float voiceDelay = 6f;            // Ali parle après sa réaction à la prise
 
         // Références créées par « Construire le livre »
         [HideInInspector] public M4_PageFace leftFace, rightFace, flipFront, flipBack;
@@ -139,10 +138,13 @@ namespace OceanExplorer.Module4
             if (!flipping && spread != i + 1) StartCoroutine(Flip(i + 1, true));
             else { ShowSpread(spread); StartCoroutine(StampPop(leftFace)); }
 
+            // Ali montre le carnet plus tard, quand le poisson est rangé ou relâché
             if (caughtCount == entries.Length)
-                StartCoroutine(GuideSays("Ton carnet est complet ! Tu connais maintenant les quatre poissons du port, et l'appât que chacun préfère.", vComplete));
+                NewPage("Ton carnet est complet ! Tu connais maintenant les quatre poissons du port, et l'appât que chacun préfère.", vComplete);
             else if (caughtCount == 1)
-                StartCoroutine(GuideSays("Regarde ton carnet sur le pupitre : la page de ce poisson s'est colorée. Trouve les autres espèces !", vFirstPage));
+                NewPage("Regarde ton carnet sur le pupitre : la page de ce poisson s'est colorée. Trouve les autres espèces !", vFirstPage);
+            else
+                NewPage(null, null);             // la page brille, sans phrase
         }
 
         // Un poisson vient d'être gardé : la page affichée se met à jour
@@ -176,11 +178,10 @@ namespace OceanExplorer.Module4
             return sb.ToString();
         }
 
-        IEnumerator GuideSays(string message, AudioClip voice)
+        void NewPage(string message, AudioClip voice)
         {
-            yield return new WaitForSeconds(voiceDelay);
-            if (guide != null) guide.SayExternal(message, voice);
-            else if (M4_PecheManager.Instance != null) M4_PecheManager.Instance.ShowMessage(message);
+            if (guide != null) guide.NewBookPage(message, voice);
+            else if (message != null && M4_PecheManager.Instance != null) M4_PecheManager.Instance.ShowMessage(message);
         }
 
         // ---------- Animation : la page tourne autour du dos du livre ----------

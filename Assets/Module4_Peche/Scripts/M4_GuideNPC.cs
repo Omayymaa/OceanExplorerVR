@@ -2,6 +2,8 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace OceanExplorer.Module4
 {
@@ -87,7 +89,7 @@ namespace OceanExplorer.Module4
         float talkTimer;
         float currentLook;
         float pollTimer;
-        int startBait;
+        int lastPicks;          // nombre d'appâts déjà posés sur la canne
         int factIndex;
 
         // Suivi de l'hameçon du joueur
@@ -108,7 +110,33 @@ namespace OceanExplorer.Module4
 
         M4_GuideHint mission;   // espèce demandée par le guide
 
-        void Awake() { Instance = this; }
+        [Header("Guidage (objet qui brille)")]
+        public Transform book;                  // Carnet
+        public float bookAngle = 30f;           // le joueur « regarde » le carnet en dessous de cet angle
+        public float bookReadTime = 2f;         // ... pendant ce temps
+        public float bookTimeout = 25f;         // sinon on passe à la suite
+
+        // L'objet à faire briller maintenant : lu par M4_GuideHighlight
+        public M4_GuideTarget Target { get; private set; }
+
+        XRGrabInteractable[] baits;
+        bool changeBait;        // Ali conseille de choisir un appât
+        bool bookWaiting;       // une page s'est colorée, Ali n'en a pas encore parlé
+        bool bookOpen;          // il en parle : le carnet brille
+        string bookMessage;
+        AudioClip bookVoice;
+        float bookTime, bookSeen;
+
+        void Awake()
+        {
+            Instance = this;
+            // Après une recompilation, l'éditeur Unity remplace les textes « null » par des textes vides :
+            // Ali croyait alors qu'un poisson était déjà remonté. On repart donc de zéro.
+            fishName = null;
+            landedName = null;
+            bookMessage = null;
+            mission = null;
+        }
 
         void Start()
         {
@@ -117,6 +145,8 @@ namespace OceanExplorer.Module4
             if (bubble != null) bubble.SetActive(false);
             rod = FindAnyObjectByType<M4_FishingRod>();
             fight = FindAnyObjectByType<M4_FishFight>();
+            baits = System.Array.ConvertAll(FindObjectsByType<M4_BaitPickup>(FindObjectsInactive.Exclude),
+                                            b => b.GetComponent<XRGrabInteractable>());
             StartCoroutine(Intro());
         }
 
@@ -132,7 +162,6 @@ namespace OceanExplorer.Module4
         void GoChooseBait()
         {
             step = Step.ChooseBait;
-            startBait = M4_BaitSelector.Instance != null ? M4_BaitSelector.Instance.CurrentIndex : 0;
             Say("Regarde la boîte à appâts devant toi... attrape un appât et pose-le au bout de ta canne.", vBoite);
         }
 
@@ -149,19 +178,95 @@ namespace OceanExplorer.Module4
             if (pollTimer < 0.15f) return;
             pollTimer = 0f;
 
-            // Consigne 1 : choisir un appât
-            if (step == Step.ChooseBait && M4_BaitSelector.Instance != null &&
-                M4_BaitSelector.Instance.CurrentIndex != startBait)
+            // Consigne 1 : choisir un appât (n'importe lequel, il suffit de le poser sur la canne)
+            if (M4_BaitSelector.Instance != null && M4_BaitSelector.Instance.Picks != lastPicks)
             {
-                step = Step.Cast;
-                Say("Bon choix ! Appuie sur la gâchette pour lancer ta ligne vers la mer.", vLancer);
+                lastPicks = M4_BaitSelector.Instance.Picks;
+                changeBait = false;
+                if (step == Step.ChooseBait)
+                {
+                    step = Step.Cast;
+                    Say("Bon choix ! Appuie sur la gâchette pour lancer ta ligne vers la mer.", vLancer);
+                }
             }
 
             TrackHook();
+            FollowBook();
 
             // Le poisson est rangé (ou reparti) : Ali donne sa consigne, sans couper la phrase en cours
-            if (landedName != null && M4_LandedFish.Current == null && talkTimer <= 0f && Time.time - landedTime > 7f)
+            if (landedName != null && M4_LandedFish.Current == null && talkTimer <= 0f && Time.time - landedTime > 7f
+                && !bookWaiting && !bookOpen)
                 TalkAboutFish();
+
+            Target = FindTarget();
+        }
+
+        // ---------- Guidage : un seul objet à la fois ----------
+
+        M4_GuideTarget FindTarget()
+        {
+            if (step == Step.Intro) return M4_GuideTarget.Rien;
+
+            // Ligne à l'eau : rien ne brille, sauf la canne quand il faut remonter
+            if (tracked != null)
+            {
+                bool pull = (tracked.caughtFish != null || tracked.caughtTrash != null) &&
+                            !tracked.Fighting && !tracked.Reeling;
+                return pull ? M4_GuideTarget.Canne : M4_GuideTarget.Rien;
+            }
+
+            // Un poisson à bord : la règle, puis le vivier ou la mer
+            M4_LandedFish fish = M4_LandedFish.Current;
+            if (fish != null)
+            {
+                if (!fish.Measured) return M4_GuideTarget.Regle;
+                return fish.Species.IsLegal ? M4_GuideTarget.Vivier : M4_GuideTarget.Mer;
+            }
+
+            if (bookOpen) return M4_GuideTarget.Carnet;
+            if (bookWaiting || landedName != null) return M4_GuideTarget.Rien;   // Ali va parler
+            if (step == Step.Free) return M4_GuideTarget.Rien;                   // le joueur sait pêcher
+
+            if (HoldingBait()) return M4_GuideTarget.Canne;                      // l'appât se pose au bout
+            if (step == Step.ChooseBait || changeBait) return M4_GuideTarget.Boite;
+            return M4_GuideTarget.Canne;
+        }
+
+        bool HoldingBait()
+        {
+            foreach (XRGrabInteractable b in baits)
+                if (b != null && b.isSelected && !(b.firstInteractorSelecting is XRSocketInteractor)) return true;
+            return false;
+        }
+
+        // Appelé par le carnet : une page s'est colorée (message vide = pas de phrase)
+        public void NewBookPage(string message, AudioClip voice)
+        {
+            bookWaiting = true;
+            if (message == null) return;
+            bookMessage = message;
+            bookVoice = voice;
+        }
+
+        // Le poisson est rangé : Ali montre le carnet, jusqu'à ce que le joueur l'ait regardé
+        void FollowBook()
+        {
+            if (tracked != null) { bookOpen = false; return; }      // ligne relancée
+
+            if (bookWaiting && M4_LandedFish.Current == null && talkTimer <= 0f)
+            {
+                bookWaiting = false;
+                bookOpen = true;
+                bookTime = Time.time;
+                bookSeen = 0f;
+                if (bookMessage != null) Say(bookMessage, bookVoice);
+                bookMessage = null;
+            }
+            if (!bookOpen) return;
+
+            Vector3 to = book.position + Vector3.up - playerCamera.position;    // le livre est à 1 m du sol
+            if (Vector3.Angle(playerCamera.forward, to) < bookAngle) bookSeen += 0.15f;
+            if ((bookSeen >= bookReadTime && talkTimer <= 0f) || Time.time - bookTime > bookTimeout) bookOpen = false;
         }
 
         // Recherche et suivi de l'hameçon lancé par le joueur
@@ -290,6 +395,7 @@ namespace OceanExplorer.Module4
             else
             {
                 Say("Rien cette fois... Si les poissons ignorent ton appât, essaies-en un autre.", vRien);
+                changeBait = true;
             }
 
             fishName = null;
@@ -307,6 +413,7 @@ namespace OceanExplorer.Module4
 
             mission = pick;
             step = Step.Mission;
+            changeBait = true;
             Say("Nouvelle consigne : remonte " + Un(mission.speciesName.ToLower()) +
                 ". Indice : " + mission.hint, mission.voice);
         }
@@ -321,6 +428,7 @@ namespace OceanExplorer.Module4
             else
             {
                 Say("Hmm... ce n'est pas celui que je cherche. Relis mon indice.", vMauvais);
+                changeBait = true;
             }
         }
 
