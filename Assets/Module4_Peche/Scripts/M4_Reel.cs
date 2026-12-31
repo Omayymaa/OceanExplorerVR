@@ -21,6 +21,7 @@ namespace OceanExplorer.Module4
         [Header("Test sans casque")]
         public Key testKey = Key.F;             // maintenir = mouliner
         public float testTurns = 1.3f;          // vitesse avec la touche (tours par seconde)
+        public float testHold = 0.3f;           // appuyer plusieurs fois de suite marche aussi bien que maintenir
 
         // Vitesse actuelle, en tours par seconde (toujours positive)
         public float TurnsPerSecond { get; private set; }
@@ -33,6 +34,7 @@ namespace OceanExplorer.Module4
         bool hasLast;
         float signedTurns;
         float crankAngle;
+        float keyTimer;
 
         void Update()
         {
@@ -42,7 +44,8 @@ namespace OceanExplorer.Module4
             float target = Mathf.Abs(HandTurns(dt));
 
             Keyboard kb = Keyboard.current;
-            if (kb != null && kb[testKey].isPressed) target = Mathf.Max(target, testTurns);
+            keyTimer = kb != null && kb[testKey].isPressed ? testHold : keyTimer - dt;
+            if (keyTimer > 0f) target = Mathf.Max(target, testTurns);
 
             TurnsPerSecond = Mathf.MoveTowards(TurnsPerSecond, Mathf.Min(target, maxTurns), 6f * dt);
             if (TurnsPerSecond < 0.05f && target < 0.05f) TurnsPerSecond = 0f;

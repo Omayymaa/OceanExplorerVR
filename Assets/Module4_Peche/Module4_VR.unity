@@ -7643,6 +7643,7 @@ MonoBehaviour:
   maxTurns: 3.5
   testKey: 20
   testTurns: 1.3
+  testHold: 0.3
   autoTurns: 0
 --- !u!1001 &367298838
 PrefabInstance:
@@ -12037,12 +12038,12 @@ MonoBehaviour:
   splash: {fileID: 53049520}
   rightHaptics: {fileID: 1185395037}
   leftHaptics: {fileID: 1154384911}
-  metersPerTurn: 0.45
+  metersPerTurn: 0.5
   landDistance: 1.4
   maxDistance: 11
   redZone: 0.8
-  breakTimeEasy: 2
-  breakTimeStrong: 1.4
+  breakTimeEasy: 4
+  breakTimeStrong: 3
   hullHalfX: {x: 1.5, y: 0}
   hullZ: {x: -2.7, y: 3.8}
 --- !u!1001 &891141423

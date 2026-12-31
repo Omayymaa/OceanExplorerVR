@@ -17,14 +17,14 @@ namespace OceanExplorer.Module4
         public HapticImpulsePlayer leftHaptics;     // manette qui mouline
 
         [Header("Ligne")]
-        public float metersPerTurn = 0.45f;        // ligne ramenée par tour de manivelle
+        public float metersPerTurn = 0.5f;         // ligne ramenée par tour de manivelle
         public float landDistance = 1.4f;           // le poisson est au bateau
         public float maxDistance = 11f;
 
         [Header("Tension (0 à 1)")]
         [Range(0f, 1f)] public float redZone = 0.8f;
-        public float breakTimeEasy = 2.0f;          // secondes dans le rouge avant de casser (poisson faible)
-        public float breakTimeStrong = 1.4f;        // ... (poisson très fort)
+        public float breakTimeEasy = 4.0f;          // secondes dans le rouge avant de casser (poisson faible)
+        public float breakTimeStrong = 3.0f;        // ... (poisson très fort)
 
         [Header("Coque du bateau (le poisson ne passe pas dessous)")]
         public Vector2 hullHalfX = new Vector2(1.5f, 0f);
@@ -71,14 +71,14 @@ namespace OceanExplorer.Module4
         void StartPull()
         {
             Pulling = true;
-            phaseTimer = Random.Range(1.0f, 1.6f) + strength * 0.8f;
+            phaseTimer = Random.Range(0.6f, 1.0f) + strength * 0.4f;
             Splash(1f);
         }
 
         void StartCalm()
         {
             Pulling = false;
-            phaseTimer = Random.Range(2.2f, 3.8f) - strength * 0.6f;
+            phaseTimer = Random.Range(3.0f, 4.5f) - strength * 0.4f;
         }
 
         // Vecteur horizontal du poisson vers le bout de la canne
@@ -144,20 +144,20 @@ namespace OceanExplorer.Module4
         {
             if (Pulling && turns > 0.15f)
             {
-                // Mouliner pendant qu'il tire : la jauge monte vite
+                // Mouliner pendant qu'il tire : la jauge monte
                 float speed = Mathf.Clamp(turns / 1.3f, 0.5f, 2f);
-                Tension += (0.30f + 0.45f * strength) * speed * dt;
+                Tension += (0.20f + 0.25f * strength) * speed * dt;
             }
             else
             {
                 float target = Pulling ? 0.38f + 0.22f * strength               // il tire, on laisse filer
                                        : 0.20f + 0.13f * Mathf.Min(turns, 4f);  // il est calme
-                Tension = Mathf.MoveTowards(Tension, target, 0.35f * dt);
+                Tension = Mathf.MoveTowards(Tension, target, 0.6f * dt);
             }
             Tension = Mathf.Clamp01(Tension);
 
             if (Tension >= redZone) redTimer += dt;
-            else redTimer = Mathf.Max(0f, redTimer - dt * 0.25f);   // la ligne reste fatiguée un moment
+            else redTimer = Mathf.Max(0f, redTimer - dt);           // la ligne se repose
         }
 
         float MoveFish(float turns, float dt)
@@ -167,8 +167,8 @@ namespace OceanExplorer.Module4
             Vector3 dir = d > 0.01f ? toTip / d : -rod.rodTip.forward;
             Vector3 sideDir = Vector3.Cross(Vector3.up, dir);
 
-            float gain = turns * metersPerTurn * (Pulling ? 0.1f : 1f);
-            float run = Pulling ? 0.2f + 0.2f * strength : 0.04f;
+            float gain = turns * metersPerTurn * (Pulling ? 0.35f : 1f);
+            float run = Pulling ? 0.1f + 0.1f * strength : 0.02f;
             if (d > maxDistance) run = 0f;
 
             float zig = Mathf.Sin(Time.time * 0.9f) + 0.5f * Mathf.Sin(Time.time * 2.3f);
