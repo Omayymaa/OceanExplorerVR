@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using UnityEngine;
@@ -77,6 +78,7 @@ namespace OceanExplorer.Module4
         int spread;          // double page affichée (0 = sommaire, 1..4 = espèces)
         bool flipping;
         int caughtCount;
+        readonly List<int> pending = new List<int>();   // espèces remontées, page pas encore coloriée
 
         int LastSpread => entries.Length;
 
@@ -129,22 +131,41 @@ namespace OceanExplorer.Module4
         {
             int i = Find(species);
             Debug.Log("[Carnet] Poisson remonté : " + species + (i < 0 ? " (espèce inconnue du carnet !)" : ""));
-            if (i < 0 || entries[i].caught) return;
+            if (i < 0 || entries[i].caught || pending.Contains(i)) return;
 
-            entries[i].caught = true;
-            caughtCount++;
-
-            // Le livre s'ouvre tout seul à la page de l'espèce, puis le tampon tombe
-            if (!flipping && spread != i + 1) StartCoroutine(Flip(i + 1, true));
-            else { ShowSpread(spread); StartCoroutine(StampPop(leftFace)); }
-
-            // Ali montre le carnet plus tard, quand le poisson est rangé ou relâché
-            if (caughtCount == entries.Length)
+            // La page se colorera quand Ali montrera le carnet : une fois le poisson rangé ou relâché
+            pending.Add(i);
+            int total = caughtCount + pending.Count;
+            if (total == entries.Length)
                 NewPage("Ton carnet est complet ! Tu connais maintenant les quatre poissons du port, et l'appât que chacun préfère.", vComplete);
-            else if (caughtCount == 1)
+            else if (total == 1)
                 NewPage("Regarde ton carnet sur le pupitre : la page de ce poisson s'est colorée. Trouve les autres espèces !", vFirstPage);
             else
                 NewPage(null, null);             // la page brille, sans phrase
+        }
+
+        // Appelé par Ali au moment où il parle du carnet : la page se colore sous les yeux du joueur
+        public void Reveal()
+        {
+            if (pending.Count > 0) StartCoroutine(RevealPages());
+        }
+
+        IEnumerator RevealPages()
+        {
+            while (flipping) yield return null;     // le joueur est en train de tourner une page
+            if (pending.Count == 0) yield break;
+
+            int page = pending[pending.Count - 1] + 1;
+            foreach (int i in pending)
+            {
+                entries[i].caught = true;
+                caughtCount++;
+            }
+            pending.Clear();
+
+            // Le livre s'ouvre tout seul à la page de l'espèce, puis le tampon tombe
+            if (spread != page) StartCoroutine(Flip(page, true));
+            else { ShowSpread(spread); StartCoroutine(StampPop(leftFace)); }
         }
 
         // Un poisson vient d'être gardé : la page affichée se met à jour
@@ -181,7 +202,11 @@ namespace OceanExplorer.Module4
         void NewPage(string message, AudioClip voice)
         {
             if (guide != null) guide.NewBookPage(message, voice);
-            else if (message != null && M4_PecheManager.Instance != null) M4_PecheManager.Instance.ShowMessage(message);
+            else
+            {
+                Reveal();
+                if (message != null && M4_PecheManager.Instance != null) M4_PecheManager.Instance.ShowMessage(message);
+            }
         }
 
         // ---------- Animation : la page tourne autour du dos du livre ----------

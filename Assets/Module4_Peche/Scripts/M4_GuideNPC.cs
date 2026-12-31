@@ -251,7 +251,18 @@ namespace OceanExplorer.Module4
         // Le poisson est rangé : Ali montre le carnet, jusqu'à ce que le joueur l'ait regardé
         void FollowBook()
         {
-            if (tracked != null) { bookOpen = false; return; }      // ligne relancée
+            // Ligne relancée avant qu'Ali en parle : la page se colore sans phrase.
+            // La phrase attendra la prochaine espèce, pour ne pas tomber au mauvais moment.
+            if (tracked != null)
+            {
+                if (bookWaiting && M4_LandedFish.Current == null)
+                {
+                    bookWaiting = false;
+                    if (M4_FishCatalog.Instance != null) M4_FishCatalog.Instance.Reveal();
+                }
+                bookOpen = false;
+                return;
+            }
 
             if (bookWaiting && M4_LandedFish.Current == null && talkTimer <= 0f)
             {
@@ -259,6 +270,7 @@ namespace OceanExplorer.Module4
                 bookOpen = true;
                 bookTime = Time.time;
                 bookSeen = 0f;
+                if (M4_FishCatalog.Instance != null) M4_FishCatalog.Instance.Reveal();
                 if (bookMessage != null) Say(bookMessage, bookVoice);
                 bookMessage = null;
             }
