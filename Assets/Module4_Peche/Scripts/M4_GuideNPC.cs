@@ -41,15 +41,15 @@ namespace OceanExplorer.Module4
         public AudioClip vRien;                 // 09_rien
         public AudioClip vMauvais;              // 14_mauvais
         public AudioClip vReussi;               // 15_reussi
-        public AudioClip vCombat;               // 24_combat (à générer, étape 6)
-        public AudioClip vDoucement;            // 25_doucement (à générer, étape 6)
-        public AudioClip vCasse;                // 26_ligne_cassee (à générer, étape 6)
-        public AudioClip vDansMain;             // 27_dans_la_main (à générer, étape 6)
-        public AudioClip vBelleTaille;          // 28_belle_taille (à générer, étape 6)
-        public AudioClip vTropPetit;            // 29_trop_petit (à générer, étape 6)
-        public AudioClip vRelachePetit;         // 30_relache_petit (à générer, étape 6)
-        public AudioClip vRelacheGrand;         // 31_relache_grand (à générer, étape 6)
-        public AudioClip vMesureDabord;         // 32_mesure_dabord (à générer, étape 6)
+        public AudioClip vCombat;               // 24_combat
+        public AudioClip vDoucement;            // 25_doucement
+        public AudioClip vCasse;                // 26_ligne_cassee
+        public AudioClip vDansMain;             // 27_dans_la_main
+        public AudioClip vBelleTaille;          // 28_belle_taille
+        public AudioClip vTropPetit;            // 29_trop_petit
+        public AudioClip vRelachePetit;         // 30_relache_petit
+        public AudioClip vRelacheGrand;         // 31_relache_grand
+        public AudioClip vMesureDabord;         // 32_mesure_dabord
         public AudioClip[] factVoices;          // 16 à 21_info_..., même ordre que Facts
 
         [Header("Regard vers le joueur (Animator IK)")]

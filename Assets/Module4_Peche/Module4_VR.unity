@@ -12430,15 +12430,15 @@ MonoBehaviour:
   vRien: {fileID: 8300000, guid: 2baeae567b7782a4e86f004ee985c99c, type: 3}
   vMauvais: {fileID: 8300000, guid: a1702b6002167324ea4a418143c71f54, type: 3}
   vReussi: {fileID: 8300000, guid: ee440d44fa9cd1f4ba8fdfad9c7cfc02, type: 3}
-  vCombat: {fileID: 0}
-  vDoucement: {fileID: 0}
-  vCasse: {fileID: 0}
-  vDansMain: {fileID: 0}
-  vBelleTaille: {fileID: 0}
-  vTropPetit: {fileID: 0}
-  vRelachePetit: {fileID: 0}
-  vRelacheGrand: {fileID: 0}
-  vMesureDabord: {fileID: 0}
+  vCombat: {fileID: 8300000, guid: fc8b096d824aa0c4cb9f7c4d1a69ddd5, type: 3}
+  vDoucement: {fileID: 8300000, guid: 5d6eca7a439eba04b8118a3109fb5862, type: 3}
+  vCasse: {fileID: 8300000, guid: c7b6d2b9c3f701e43b2c20a5804a66a8, type: 3}
+  vDansMain: {fileID: 8300000, guid: 895daa9c72ac2f34c813a8a09c8dc7e4, type: 3}
+  vBelleTaille: {fileID: 8300000, guid: 6228f52f7d41c1741b43cb913d90f78f, type: 3}
+  vTropPetit: {fileID: 8300000, guid: d42146ceba77ed84bbd2eb5df1541c66, type: 3}
+  vRelachePetit: {fileID: 8300000, guid: 96f0876facf366745898126b4c2a4920, type: 3}
+  vRelacheGrand: {fileID: 8300000, guid: 8664ca507a08def47ae4a3a71a267847, type: 3}
+  vMesureDabord: {fileID: 8300000, guid: afad0cd5f2d9f8b4aa0181a7e91e67b5, type: 3}
   factVoices:
   - {fileID: 8300000, guid: 90cc552de0b31ab418e53b31ae0c6c7e, type: 3}
   - {fileID: 8300000, guid: 9b4689182cc7bc4429390e95b85cfba8, type: 3}
