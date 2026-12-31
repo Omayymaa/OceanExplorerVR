@@ -22,6 +22,9 @@ namespace OceanExplorer.Module4
         [HideInInspector] public M4_BaitType currentBait;
         [System.NonSerialized] public M4_TrashOption caughtTrash;   // déchet accroché (null si aucun)
 
+        // L'hameçon à l'eau en ce moment (null si aucun) : évite de le chercher dans toute la scène
+        public static M4_Hook Current { get; private set; }
+
         public bool InWater { get; private set; }
         public bool CanBite => InWater && !reeling && caughtFish == null && caughtTrash == null && !baitEaten;
         public bool Reeling => reeling;
@@ -37,8 +40,11 @@ namespace OceanExplorer.Module4
         int waterLayer;
         GameObject baitObject;
 
+        void OnDestroy() { if (Current == this) Current = null; }
+
         void Awake()
         {
+            Current = this;
             rb = GetComponent<Rigidbody>();
             rend = GetComponent<Renderer>();
             waterLayer = LayerMask.NameToLayer("Water");

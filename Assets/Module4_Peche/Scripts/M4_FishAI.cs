@@ -30,6 +30,7 @@ namespace OceanExplorer.Module4
             baseScale = transform.localScale;
             baseSpeed = Random.Range(2f, 4f);
             agent.speed = baseSpeed;
+            thinkTimer = Random.Range(0f, 0.25f);   // les poissons ne réfléchissent pas tous à la même image
             Wander();
         }
 
@@ -42,8 +43,8 @@ namespace OceanExplorer.Module4
             thinkTimer = 0.25f;
             agent.speed = baseSpeed;
 
-            // 1. Être attiré par l'hameçon (recherche par type)
-            M4_Hook hook = FindAnyObjectByType<M4_Hook>();
+            // 1. Être attiré par l'hameçon
+            M4_Hook hook = M4_Hook.Current;
             if (hook != null && hook.CanBite)
             {
                 float d = FlatDistance(hook.transform.position);

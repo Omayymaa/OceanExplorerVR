@@ -281,7 +281,7 @@ namespace OceanExplorer.Module4
                     HookReturned();
                 }
 
-                tracked = FindAnyObjectByType<M4_Hook>();
+                tracked = M4_Hook.Current;
                 if (tracked == null) return;
 
                 hadHook = true;
