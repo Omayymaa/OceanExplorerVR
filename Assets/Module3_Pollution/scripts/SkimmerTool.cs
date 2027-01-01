@@ -211,6 +211,33 @@ public class SkimmerTool : MonoBehaviour
         if (drips != null) Destroy(drips.gameObject);
     }
 
+    static Texture2D softDropTex;
+
+    // Texture douce (disque a bord fondu) : etiree par le mode Stretch, elle donne un filet d'eau / une goutte allongee.
+    static Texture2D SoftDropTexture()
+    {
+        if (softDropTex != null) return softDropTex;
+        const int n = 32;
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.wrapMode = TextureWrapMode.Clamp;
+        t.filterMode = FilterMode.Bilinear;
+        var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + 0.5f - n * 0.5f) / (n * 0.5f);
+                float dy = (y + 0.5f - n * 0.5f) / (n * 0.5f);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(1f - d);
+                a = a * a * (3f - 2f * a);
+                px[y * n + x] = new Color(1f, 1f, 1f, a);
+            }
+        t.SetPixels32(px);
+        t.Apply(false, true);
+        softDropTex = t;
+        return t;
+    }
+
     void MakeDrips()
     {
         GameObject g = new GameObject("Gouttes skimmer");
@@ -221,23 +248,45 @@ public class SkimmerTool : MonoBehaviour
         main.loop = false;
         main.playOnAwake = false;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.startLifetime = 0.8f;
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.5f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.06f);
-        main.startColor = new Color(0.65f, 0.88f, 1f, 0.9f);
-        main.gravityModifier = 1.2f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.5f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.028f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.72f, 0.9f, 1f, 0.85f), new Color(0.55f, 0.8f, 0.95f, 0.7f));
+        main.gravityModifier = 1f;    // vraie gravite : les gouttes tombent, elles ne flottent plus
         main.maxParticles = 300;
 
         var em = drips.emission;
-        em.enabled = false;               // on émet à la main (Emit) : rafale à la prise, puis gouttes qui s'égouttent
+        em.enabled = false;               // on emet a la main (Emit) : rafale a la prise, puis gouttes qui s'egouttent
 
+        // Nappe plate sous le filet, qui emet vers le BAS (le filet egoutte, il n'explose pas en sphere).
         var sh = drips.shape;
-        sh.shapeType = ParticleSystemShapeType.Sphere;
-        sh.radius = 0.18f;
+        sh.shapeType = ParticleSystemShapeType.Box;
+        sh.scale = new Vector3(0.30f, 0.01f, 0.30f);
+        sh.rotation = new Vector3(90f, 0f, 0f);
+
+        // Les gouttes rapetissent en tombant.
+        var sol = drips.sizeOverLifetime;
+        sol.enabled = true;
+        sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+            new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(1f, 0.3f)));
+
+        // Elles s'eclaircissent et disparaissent doucement.
+        var col = drips.colorOverLifetime;
+        col.enabled = true;
+        var grad = new Gradient();
+        grad.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        col.color = grad;
 
         var rend = g.GetComponent<ParticleSystemRenderer>();
-        rend.material = new Material(Shader.Find("Sprites/Default"));
-        rend.renderMode = ParticleSystemRenderMode.Billboard;
+        Material m = new Material(Shader.Find("Sprites/Default"));
+        m.mainTexture = SoftDropTexture();
+        rend.material = m;
+        rend.renderMode = ParticleSystemRenderMode.Stretch;   // goutte allongee dans le sens de la chute
+        rend.lengthScale = 3.5f;
+        rend.velocityScale = 0.06f;
+        rend.cameraVelocityScale = 0f;
     }
 
     void OnHoverDiag(HoverEnterEventArgs args)

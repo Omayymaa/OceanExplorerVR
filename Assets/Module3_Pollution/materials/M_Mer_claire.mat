@@ -95,7 +95,7 @@ Material:
     - _ZWrite: 1
     - _ZWriteControl: 1
     m_Colors:
-    - _Color: {r: 0.07115523, g: 0.28230572, b: 0.38679248, a: 1}
+    - _Color: {r: 0.04, g: 0.18431373, b: 0.33999997, a: 1}
     - _EdgeColor: {r: 0.49803922, g: 0.827451, b: 0.8117647, a: 1}
     - _Edge_Color: {r: 0.2507565, g: 0.3301887, b: 0.28799033, a: 1}
     - _FoamColor: {r: 4, g: 4, b: 4, a: 1}
