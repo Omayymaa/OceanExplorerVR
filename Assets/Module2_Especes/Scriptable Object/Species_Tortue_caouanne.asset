@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bff8fac3b99e1dc48b56adf8a6bf7f10, type: 3}
+  m_Name: Species_Tortue_caouanne
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalSpecies
+  nomCommun: Tortue caouanne
+  nomScientifique: Caretta caretta
+  kind: 1
+  photo: {fileID: 0}
+  tailleMinCm: 65
+  tailleMaxCm: 110
+  poidsMinKg: 70
+  poidsMaxKg: 180
+  habitat: "Eaux c\xF4ti\xE8res et large, plages de ponte"
+  regime: "Carnivore (crustac\xE9s, m\xE9duses, mollusques)"
+  profondeur: 0 - 100 m
+  protege: 1
+  tailleMinPecheCm: 0
+  description: "Esp\xE8ce prot\xE9g\xE9e : il est interdit de la capturer ou de la d\xE9ranger."

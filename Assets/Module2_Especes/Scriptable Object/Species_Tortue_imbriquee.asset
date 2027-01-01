@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bff8fac3b99e1dc48b56adf8a6bf7f10, type: 3}
+  m_Name: Species_Tortue_imbriquee
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_AnimalSpecies
+  nomCommun: "Tortue imbriqu\xE9e"
+  nomScientifique: Eretmochelys imbricata
+  kind: 1
+  photo: {fileID: 0}
+  tailleMinCm: 60
+  tailleMaxCm: 90
+  poidsMinKg: 40
+  poidsMaxKg: 80
+  habitat: "R\xE9cifs coralliens"
+  regime: "Spongivore (\xE9ponges, an\xE9mones)"
+  profondeur: 0 - 20 m
+  protege: 1
+  tailleMinPecheCm: 0
+  description: "Esp\xE8ce prot\xE9g\xE9e, tr\xE8s menac\xE9e."

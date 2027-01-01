@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0e9412b7972ff34e851c2a6524b46e5, type: 3}
+  m_Name: Species_Chirurgien
+  m_EditorClassIdentifier: Assembly-CSharp::OceanExplorer.Module2.M2_FishSpecies
+  nomCommun: Poisson-chirurgien bleu
+  nomScientifique: Paracanthurus hepatus
+  famille: 6
+  photo: {fileID: 0}
+  tailleAdulteMinCm: 20
+  tailleAdulteMaxCm: 30
+  poidsAdulteMinKg: 0.4
+  poidsAdulteMaxKg: 2
+  tailleJuvenileMinCm: 5
+  tailleJuvenileMaxCm: 12
+  poidsJuvenileMinKg: 0.01
+  poidsJuvenileMaxKg: 0.1
+  habitat: "R\xE9cifs coralliens (Indo-Pacifique)"
+  regime: Zooplancton et algues
+  profondeur: 2 - 40 m
+  protege: 1
+  tailleMinPecheCm: 20
+  description: 

@@ -10,6 +10,8 @@ TagManager:
   - Species
   - bin
   - SeabedTrash
+  - Diver
+  - Crab
   layers:
   - Default
   - TransparentFX
