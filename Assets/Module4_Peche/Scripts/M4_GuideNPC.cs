@@ -98,6 +98,7 @@ namespace OceanExplorer.Module4
         string fishName;        // espèce accrochée (null si aucune)
         bool biteAnnounced;
         bool trashOnHook;
+        bool escaped;           // le poisson de ce lancer s'est échappé
 
         // Suivi du combat et du poisson remonté
         M4_FishingRod rod;
@@ -161,6 +162,13 @@ namespace OceanExplorer.Module4
 
         void GoChooseBait()
         {
+            // L'appât est déjà sur la canne (posé pendant l'accueil) : inutile de le redemander
+            if (lastPicks > 0)
+            {
+                step = Step.Cast;
+                Say("Bon choix ! Appuie sur la gâchette pour lancer ta ligne vers la mer.", vLancer);
+                return;
+            }
             step = Step.ChooseBait;
             Say("Regarde la boîte à appâts devant toi... attrape un appât et pose-le au bout de ta canne.", vBoite);
         }
@@ -299,6 +307,7 @@ namespace OceanExplorer.Module4
                 hadHook = true;
                 fishName = null;
                 biteAnnounced = false;
+                escaped = false;
                 fightAnnounced = false;
                 redAnnounced = false;
                 if (landedName != null) TalkAboutFish();   // relancé sans ranger le poisson
@@ -311,6 +320,10 @@ namespace OceanExplorer.Module4
                 }
                 return;
             }
+
+            // La canne vient de récupérer la ligne : l'hameçon disparaît à la fin de cette image.
+            // Sans ce test, Ali pouvait dire « Il s'est échappé » après une prise réussie.
+            if (rod != null && !rod.HasLine) return;
 
             if (tracked.caughtFish != null)
             {
@@ -328,6 +341,7 @@ namespace OceanExplorer.Module4
                 // Le poisson s'est échappé
                 fishName = null;
                 biteAnnounced = false;
+                escaped = true;
                 Say("Il s'est échappé avec l'appât... Remonte, puis relance.", vEchappe);
             }
 
@@ -344,7 +358,8 @@ namespace OceanExplorer.Module4
             if (!fightAnnounced)
             {
                 fightAnnounced = true;
-                Say("Il est ferré. Tourne ta main gauche près du moulinet pour ramener la ligne. Quand il tire, laisse-le faire.", vCombat);
+                // Consigne répétée jusqu'à la première prise, ensuite le joueur sait faire
+                if (!handExplained) Say("Il est ferré. Tourne ta main gauche près du moulinet pour ramener la ligne. Quand il tire, laisse-le faire.", vCombat);
             }
             else if (!redAnnounced && fight != null && fight.InRed)
             {
@@ -404,7 +419,7 @@ namespace OceanExplorer.Module4
             {
                 Say("Un déchet de moins dans la mer. Tu peux relancer.", vDechetRetire);
             }
-            else
+            else if (!escaped)          // s'il s'est échappé, Ali l'a déjà dit
             {
                 Say("Rien cette fois... Si les poissons ignorent ton appât, essaies-en un autre.", vRien);
                 changeBait = true;
@@ -461,6 +476,11 @@ namespace OceanExplorer.Module4
             if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
             if (playerCamera == null || facts == null || facts.Length == 0) return;
 
+            // Au simulateur, le clic gauche sert aussi à attraper : ce n'est pas un clic sur Ali
+            if (M4_LandedFish.Current != null) return;
+            foreach (XRGrabInteractable b in baits)
+                if (b != null && (b.isHovered || b.isSelected)) return;
+
             // RaycastAll : la canne tenue devant le visage ne bloque plus le clic
             Ray ray = new Ray(playerCamera.position, playerCamera.forward);
             foreach (RaycastHit hit in Physics.RaycastAll(ray, clickReach, ~0, QueryTriggerInteraction.Collide))
@@ -477,6 +497,7 @@ namespace OceanExplorer.Module4
         public void Talk()
         {
             if (facts == null || facts.Length == 0) return;
+            if (talkTimer > 0f) return;         // il finit d'abord sa phrase
             AudioClip fv = (factVoices != null && factIndex < factVoices.Length) ? factVoices[factIndex] : null;
             Say(facts[factIndex], fv);
             factIndex = (factIndex + 1) % facts.Length;
