@@ -8,7 +8,7 @@ namespace OceanExplorer.Module4
     {
         public static M4_PecheManager Instance { get; private set; }
 
-        [Header("UI")]
+        [Header("Panneau en bois du bateau (Panneau_Messages)")]
         public TMP_Text messageText;
         public TMP_Text modeText;
 

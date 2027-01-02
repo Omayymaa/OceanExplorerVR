@@ -55,7 +55,7 @@ namespace OceanExplorer.Module4
         {
             if (M4_PecheManager.Instance == null || M4_PecheManager.Instance.modeText == null || Current == null) return;
             M4_PecheManager.Instance.modeText.text =
-                "Appât : " + Current.displayName + "   |   Attrape un appât et pose-le sur la canne   |   Gâchette : lancer / remonter";
+                "Appât : " + Current.displayName + "   |   Gâchette : lancer / remonter";
         }
     }
 }
