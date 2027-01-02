@@ -1,15 +1,13 @@
-using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace OceanExplorer
 {
     /// <summary>
     /// Centre display: GPS chart plotter. The nautical chart (depth shading, isobaths, land relief)
-    /// is generated from the terrain at start; route, waypoints, buoys, zones and the boat are overlaid.
+    /// is generated from the terrain at start. Kept simple on purpose: the boat in the centre, always pointing up,
+    /// and one line to the current objective. The map turns with the boat, so right on the screen is right outside.
     /// </summary>
     public class ChartDisplay : MonoBehaviour
     {
@@ -20,21 +18,17 @@ namespace OceanExplorer
         public int resolution = 768;
         public float[] zoomLevels = { 500f, 1100f, 2400f };
         public int zoom = 1;
+        [Tooltip("Largeur de mer visible sur l'ecran, en metres.")] public float largeurVue = 360f;
 
         public Texture2D ChartTexture { get; private set; }
         public Texture2D LandMask { get; private set; }
 
-        RectTransform mapArea;
+        RectTransform mapArea, carte;
         RawImage map;
         RectTransform boatIcon, targetRing;
-        TextMeshProUGUI orderText, infoText, wptText, scaleText;
-        readonly List<Image> lines = new List<Image>();
-        readonly List<RectTransform> dots = new List<RectTransform>();
-        readonly List<Image> dotImages = new List<Image>();
-        readonly List<TextMeshProUGUI> dotLabels = new List<TextMeshProUGUI>();
-        readonly List<Vector3> routePoints = new List<Vector3>();
-        readonly Dictionary<RadarTarget, Image> targetIcons = new Dictionary<RadarTarget, Image>();
-        readonly List<(NavigationZone zone, Image img, BoxCollider box)> zoneRects = new List<(NavigationZone, Image, BoxCollider)>();
+        Image trait;
+        TextMeshProUGUI orderText, infoText, guideText;
+        float prochainTexte;
 
         void Awake() => GenerateChart();
 
@@ -105,74 +99,36 @@ namespace OceanExplorer
             mapArea = UIKit.Rect("MapArea", rt);
             mapArea.Stretch(0, 0, h * 0.12f, h * 0.13f);
             mapArea.gameObject.AddComponent<RectMask2D>();
-            map = mapArea.gameObject.AddComponent<RawImage>();
+            // La carte est un carre plus grand que l'ecran : elle tourne sans laisser de coin vide
+            carte = UIKit.Rect("Carte", mapArea);
+            float cote = Mathf.Sqrt(w * w + h * h);
+            carte.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(cote, cote));
+            map = carte.gameObject.AddComponent<RawImage>();
             map.texture = ChartTexture;
             map.raycastTarget = false;
 
-            foreach (var z in NavigationZone.All)
-            {
-                if (z.type == ZoneType.Dock) continue;
-                var img = UIKit.Image(mapArea, "Zone_" + z.zoneId, UIKit.RoundedOutline(10, 3f), new Color(z.chartColor.r, z.chartColor.g, z.chartColor.b, 0.9f));
-                var fillImg = UIKit.Image(img.transform, "Fill", UIKit.Rounded(10), new Color(z.chartColor.r, z.chartColor.g, z.chartColor.b, 0.15f));
-                fillImg.rectTransform.Stretch();
-                zoneRects.Add((z, img, z.GetComponent<BoxCollider>()));
-            }
-
-            targetRing = UIKit.Image(mapArea, "Target", UIKit.Ring(128, 8f), UIKit.AccentWarm).rectTransform;
-            targetRing.sizeDelta = new Vector2(h * 0.07f, h * 0.07f);
+            trait = UIKit.Image(carte, "Trait", null, UIKit.AccentWarm);
+            trait.rectTransform.pivot = new Vector2(0f, 0.5f);
+            targetRing = UIKit.Image(carte, "Target", UIKit.Ring(128, 8f), UIKit.AccentWarm).rectTransform;
+            targetRing.sizeDelta = new Vector2(h * 0.11f, h * 0.11f);
             boatIcon = UIKit.Image(mapArea, "Boat", UIKit.BoatIcon(), Color.white).rectTransform;
-            boatIcon.sizeDelta = new Vector2(h * 0.045f, h * 0.07f);
+            boatIcon.sizeDelta = new Vector2(h * 0.07f, h * 0.11f);
             var halo = UIKit.Image(boatIcon, "Halo", UIKit.Circle(64, 20f), new Color(1f, 0.3f, 0.2f, 0.5f));
             halo.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(h * 0.09f, h * 0.09f));
             halo.transform.SetAsFirstSibling();
 
             var top = UIKit.Image(rt, "TopBar", null, new Color(0.02f, 0.05f, 0.08f, 0.92f));
             top.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, h * 0.12f));
-            UIKit.Text(top.transform, "Title", "GPS · CARTE", h * 0.045f, UIKit.Accent, TextAlignmentOptions.Left, FontStyles.Bold).rectTransform.Stretch(w * 0.025f);
+            UIKit.Text(top.transform, "Title", "GPS", h * 0.045f, UIKit.Accent, TextAlignmentOptions.Left, FontStyles.Bold).rectTransform.Stretch(w * 0.025f);
             orderText = UIKit.Text(top.transform, "Order", "", h * 0.05f, UIKit.AccentWarm, TextAlignmentOptions.Right, FontStyles.Bold);
             orderText.rectTransform.Stretch(w * 0.25f, w * 0.025f);
 
             var bottom = UIKit.Image(rt, "BottomBar", null, new Color(0.02f, 0.05f, 0.08f, 0.92f));
             bottom.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, h * 0.13f));
-            infoText = UIKit.Text(bottom.transform, "Info", "", h * 0.042f, Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
-            infoText.rectTransform.Stretch(w * 0.025f, w * 0.4f, 0, h * 0.06f);
-            wptText = UIKit.Text(bottom.transform, "Wpt", "", h * 0.04f, UIKit.AccentWarm, TextAlignmentOptions.Left);
-            wptText.rectTransform.Stretch(w * 0.025f, w * 0.02f, h * 0.065f, 0);
-            scaleText = UIKit.Text(bottom.transform, "Scale", "", h * 0.038f, UIKit.TextDim, TextAlignmentOptions.Right);
-            scaleText.rectTransform.Stretch(w * 0.6f, w * 0.025f, 0, h * 0.06f);
-        }
-
-        Vector2 ToMap(Vector3 world, Vector3 center, float view)
-        {
-            float size = mapArea.rect.width;
-            return new Vector2((world.x - center.x) / view * size, (world.z - center.z) / view * mapArea.rect.width);
-        }
-
-        Image Line(int i)
-        {
-            while (lines.Count <= i)
-            {
-                var img = UIKit.Image(mapArea, "Route" + lines.Count, null, Color.white);
-                img.rectTransform.pivot = new Vector2(0f, 0.5f);
-                img.transform.SetSiblingIndex(Mathf.Max(0, boatIcon.GetSiblingIndex() - 1));
-                lines.Add(img);
-            }
-            return lines[i];
-        }
-
-        RectTransform Dot(int i)
-        {
-            while (dots.Count <= i)
-            {
-                var img = UIKit.Image(mapArea, "Wpt" + dots.Count, UIKit.Circle(32, 2f), UIKit.AccentWarm);
-                // Dot i always shows the number i + 1: written once when the dot is created
-                var t = UIKit.Text(img.transform, "N", (dots.Count + 1).ToString(), 14f, Color.black, TextAlignmentOptions.Center, FontStyles.Bold);
-                t.rectTransform.Stretch();
-                dots.Add(img.rectTransform);
-                dotImages.Add(img);
-                dotLabels.Add(t);
-            }
-            return dots[i];
+            guideText = UIKit.Text(bottom.transform, "Guide", "", h * 0.075f, UIKit.AccentWarm, TextAlignmentOptions.Left, FontStyles.Bold);
+            guideText.rectTransform.Stretch(w * 0.025f, w * 0.35f);
+            infoText = UIKit.Text(bottom.transform, "Info", "", h * 0.06f, Color.white, TextAlignmentOptions.Right, FontStyles.Bold);
+            infoText.rectTransform.Stretch(w * 0.6f, w * 0.025f);
         }
 
         void SetLine(Image img, Vector2 a, Vector2 b, float thickness, Color c)
@@ -188,95 +144,31 @@ namespace OceanExplorer
         void Update()
         {
             if (boat == null || mapArea == null) return;
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) zoom = Mathf.Max(0, zoom - 1);
-                if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) zoom = Mathf.Min(zoomLevels.Length - 1, zoom + 1);
-            }
-
-            float view = zoomLevels[Mathf.Clamp(zoom, 0, zoomLevels.Length - 1)];
-            float aspect = mapArea.rect.height / Mathf.Max(1f, mapArea.rect.width);
+            float echelle = mapArea.rect.width / largeurVue;        // points d'ecran par metre
             Vector3 c = boat.transform.position;
-            map.uvRect = new Rect((c.x - worldMin - view * 0.5f) / worldSize, (c.z - worldMin - view * aspect * 0.5f) / worldSize, view / worldSize, view * aspect / worldSize);
-            float h = mapArea.rect.height;
-
+            float vue = carte.rect.width / echelle;
+            map.uvRect = new Rect((c.x - worldMin - vue * 0.5f) / worldSize, (c.z - worldMin - vue * 0.5f) / worldSize, vue / worldSize, vue / worldSize);
+            carte.localEulerAngles = new Vector3(0f, 0f, boat.HeadingDeg);      // l'avant du bateau est toujours en haut
             boatIcon.anchoredPosition = Vector2.zero;
-            boatIcon.localEulerAngles = new Vector3(0f, 0f, -boat.HeadingDeg);
 
-            foreach (var (zone, img, box) in zoneRects)
-            {
-                if (box == null) continue;
-                Vector3 center = zone.transform.TransformPoint(box.center);
-                Vector3 size = Vector3.Scale(box.size, zone.transform.lossyScale);
-                img.rectTransform.anchoredPosition = ToMap(center, c, view);
-                float k = mapArea.rect.width / view;
-                img.rectTransform.sizeDelta = new Vector2(size.x * k, size.z * k);
-            }
-
-            // Route of the remaining mission
             var mission = MissionManager.Instance;
-            int li = 0, di = 0;
-            if (mission != null && mission.Running)
-            {
-                mission.RouteFrom(mission.CurrentIndex, routePoints);
-                Vector2 prev = Vector2.zero;
-                for (int i = 0; i < routePoints.Count; i++)
-                {
-                    Vector2 p = ToMap(routePoints[i], c, view);
-                    SetLine(Line(li++), prev, p, i == 0 ? 4f : 2.5f, i == 0 ? UIKit.AccentWarm : new Color(1f, 1f, 1f, 0.55f));
-                    int d = di++;
-                    var dot = Dot(d);
-                    dot.gameObject.SetActive(true);
-                    dot.anchoredPosition = p;
-                    dot.sizeDelta = Vector2.one * (i == 0 ? h * 0.05f : h * 0.035f);
-                    dotImages[d].color = i == 0 ? UIKit.AccentWarm : new Color(1f, 1f, 1f, 0.8f);
-                    dotLabels[d].fontSize = dot.sizeDelta.y * 0.6f;
-                    prev = p;
-                }
-            }
-            for (int i = li; i < lines.Count; i++) lines[i].gameObject.SetActive(false);
-            for (int i = di; i < dots.Count; i++) dots[i].gameObject.SetActive(false);
-
             var target = mission != null ? mission.TargetPosition : null;
             targetRing.gameObject.SetActive(target.HasValue);
+            trait.gameObject.SetActive(target.HasValue);
             if (target.HasValue)
             {
-                targetRing.anchoredPosition = ToMap(target.Value, c, view);
-                float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.15f;
-                targetRing.localScale = Vector3.one * pulse;
+                Vector2 p = new Vector2(target.Value.x - c.x, target.Value.z - c.z) * echelle;
+                targetRing.anchoredPosition = p;
+                targetRing.localScale = Vector3.one * (1f + Mathf.Sin(Time.time * 4f) * 0.15f);
+                SetLine(trait, Vector2.zero, p, mapArea.rect.height * 0.012f, UIKit.AccentWarm);
             }
 
-            // Buoys / vessels
-            foreach (var t in RadarTarget.All)
-            {
-                if (t == null || !t.showOnChart) continue;
-                if (!targetIcons.TryGetValue(t, out var icon))
-                {
-                    icon = UIKit.Image(mapArea, "T_" + t.label, t.kind == RadarTargetKind.Vessel ? UIKit.Triangle() : UIKit.Circle(32, 2f), t.chartColor);
-                    icon.transform.SetSiblingIndex(boatIcon.GetSiblingIndex());
-                    targetIcons[t] = icon;
-                }
-                icon.rectTransform.anchoredPosition = ToMap(t.transform.position, c, view);
-                float s = t.kind == RadarTargetKind.Vessel ? h * 0.04f : h * 0.022f;
-                icon.rectTransform.sizeDelta = new Vector2(s, s);
-                if (t.kind == RadarTargetKind.Vessel) icon.rectTransform.localEulerAngles = new Vector3(0f, 0f, -t.transform.eulerAngles.y);
-            }
-
-            infoText.text = $"SOG {boat.SpeedKnots:0.0} kn   COG {boat.CourseOverGround:000}°   HDG {boat.HeadingDeg:000}°";
-            scaleText.text = $"Échelle {view / 1852f:0.00} NM  ( +/- )";
+            if (Time.time < prochainTexte) return;
+            prochainTexte = Time.time + 0.5f;
             var step = mission != null ? mission.Current : null;
-            orderText.text = step != null ? "ORDRE › " + step.title.ToUpperInvariant() : "";
-            if (target.HasValue)
-            {
-                Vector3 to = target.Value - c;
-                to.y = 0f;
-                float brg = Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 360f);
-                float eta = boat.SpeedKnots > 0.5f ? to.magnitude / (boat.SpeedKnots * 0.5144f) : -1f;
-                string etaStr = eta > 0f ? $"   ETA {Mathf.FloorToInt(eta / 60f):0}:{Mathf.FloorToInt(eta % 60f):00}" : "";
-                wptText.text = $"WPT › {mission.TargetName}   {to.magnitude / 1852f:0.00} NM   RLT {brg:000}°{etaStr}";
-            }
-            else wptText.text = "";
+            orderText.text = step != null ? step.title : "";
+            guideText.text = GuideObjectif.Texte();
+            infoText.text = $"{boat.SpeedKnots:0} nœuds";
         }
     }
 }

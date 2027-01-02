@@ -78,7 +78,13 @@ namespace OceanExplorer
         {
             Time.timeScale = 1f;
             AudioListener.pause = false;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().name : "NavigationSimulator");
+            var scene = SceneManager.GetActiveScene();
+#if UNITY_EDITOR
+            // Dans l'editeur : marche meme si la scene n'est pas dans la liste du Build
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            SceneManager.LoadScene(scene.buildIndex);
+#endif
         }
 
         public void Quit()
@@ -102,14 +108,6 @@ namespace OceanExplorer
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.escapeKey.wasPressedThisFrame && (State == GameState.Playing || State == GameState.Paused)) TogglePause();
-            if (kb.f1Key.wasPressedThisFrame) HUDController.Instance?.ToggleHelp();
-            if (kb.f2Key.wasPressedThisFrame) HUDController.Instance?.ToggleHud();
-            if (kb.mKey.wasPressedThisFrame && VoiceSystem.Instance != null)
-            {
-                var v = VoiceSystem.Instance;
-                v.volume = v.volume > 0f ? 0f : 1f;
-                SimEvents.Notify(v.volume > 0f ? "Voix activées" : "Voix coupées (sous-titres conservés)");
-            }
             if (State == GameState.Menu)
             {
                 if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) StartMission();

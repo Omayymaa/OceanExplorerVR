@@ -80,9 +80,6 @@ namespace OceanExplorer
         void Update()
         {
             if (boat == null || scope == null) return;
-            var kb = Keyboard.current;
-            if (kb != null && kb.rKey.wasPressedThisFrame && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
-                rangeIndex = (rangeIndex + 1) % ranges.Length;
             float range = ranges[rangeIndex];
             float heading = boat.HeadingDeg;
             float radius = scope.rect.width * 0.5f;

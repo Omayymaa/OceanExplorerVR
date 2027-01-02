@@ -1,55 +1,109 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.XR;
 
 namespace OceanExplorer
 {
     /// <summary>
-    /// Keyboard shortcuts for the dashboard. Keys are physical positions, so on an AZERTY keyboard
-    /// W/A/S/D are the Z/Q/S/D keys. Each shortcut also animates the matching 3D button.
+    /// Une touche = une action. Clavier (test sans casque) : Z/S = gaz, Q/D = barre, E = moteur, B = STOP.
+    /// Manettes VR (meme role) : stick gauche haut/bas = gaz, gauche/droite = barre,
+    /// A = moteur, B = STOP. Actif seulement au poste de pilotage (voir LocomotionCabine).
     /// </summary>
     public class HelmInput : MonoBehaviour
     {
         public BoatController boat;
-        bool hornHeld;
+
+        InputAction stick, boutonA, boutonB;
+        bool stickPret, barreAuStick, barreAuClavier;
+
+        void OnEnable()
+        {
+            stick = new InputAction("Pilotage", InputActionType.Value, "<XRController>{LeftHand}/{Primary2DAxis}");
+            boutonA = new InputAction("Moteur", InputActionType.Button, "<XRController>{RightHand}/{PrimaryButton}");
+            boutonB = new InputAction("Stop", InputActionType.Button, "<XRController>{RightHand}/{SecondaryButton}");
+            stick.Enable(); boutonA.Enable(); boutonB.Enable();
+            stickPret = false;
+            barreAuStick = false;
+            barreAuClavier = false;
+        }
+
+        void OnDisable()
+        {
+            stick?.Dispose(); boutonA?.Dispose(); boutonB?.Dispose();
+            if ((barreAuStick || barreAuClavier) && boat != null) boat.CenterWheel();
+        }
+
+        void Manettes()
+        {
+            // Le simulateur imite A et B avec des touches du clavier : elles ont deja leur role ici
+            var kb = Keyboard.current;
+            if (XRSettings.isDeviceActive || kb == null || !kb.anyKey.isPressed)
+            {
+                if (boutonA.WasPressedThisFrame()) DashButton.Execute(DashAction.EngineToggle);
+                if (boutonB.WasPressedThisFrame()) DashButton.Execute(DashAction.TelegraphStop);
+            }
+
+            Vector2 s = stick.ReadValue<Vector2>();
+            float x = Mathf.Abs(s.x), y = Mathf.Abs(s.y);
+
+            // Moteur eteint : le stick sert encore a marcher
+            if (!boat.EngineOn) { stickPret = false; barreAuStick = false; return; }
+
+            // Gaz : une poussee = un cran. Le stick doit revenir au centre entre deux crans,
+            // donc marcher jusqu'au volant ne met jamais les gaz par erreur.
+            if (y < 0.3f && x < 0.3f) stickPret = true;
+            if (stickPret && y > 0.7f && y > x)
+            {
+                stickPret = false;
+                boat.StepTelegraph(s.y > 0f ? 1 : -1);
+                FlashTelegraph();
+            }
+
+            // Barre : progressive, et le volant revient au centre quand on lache le stick
+            if (x > 0.25f && x > y)
+            {
+                barreAuStick = true;
+                boat.SteerInput(s.x);
+                DashButton.FlashButton(s.x < 0f ? DashAction.SteerPort : DashAction.SteerStarboard);
+            }
+            else if (barreAuStick)
+            {
+                barreAuStick = false;
+                boat.CenterWheel();
+            }
+        }
 
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null || boat == null || Time.timeScale <= 0f) return;
+            if (boat == null || Time.timeScale <= 0f) return;
             if (GameManager.Instance != null && !GameManager.Instance.AcceptsDrivingInput)
             {
-                if (hornHeld) { boat.SetHorn(false); hornHeld = false; }
                 return;
             }
 
+            Manettes();
+            if (kb == null) return;
+
             if (kb.eKey.wasPressedThisFrame) DashButton.Execute(DashAction.EngineToggle);
-            if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) { boat.StepTelegraph(1); FlashTelegraph(); }
-            if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) { boat.StepTelegraph(-1); FlashTelegraph(); }
-            if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) DashButton.Execute(DashAction.TelegraphAstern);
-            if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) DashButton.Execute(DashAction.TelegraphStop);
-            if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) DashButton.Execute(DashAction.TelegraphSlow);
-            if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) DashButton.Execute(DashAction.TelegraphHalf);
-            if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) DashButton.Execute(DashAction.TelegraphFull);
+            if (kb.bKey.wasPressedThisFrame) DashButton.Execute(DashAction.TelegraphStop);
 
-            float steer = 0f;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) { steer -= 1f; DashButton.FlashButton(DashAction.SteerPort); }
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) { steer += 1f; DashButton.FlashButton(DashAction.SteerStarboard); }
-            if (Mathf.Abs(steer) > 0f) boat.SteerInput(steer);
-            if (kb.xKey.wasPressedThisFrame) DashButton.Execute(DashAction.SteerCenter);
+            // Engine off: ignored, so that walking up to the wheel with Z never opens the throttle by mistake
+            if (boat.EngineOn && kb.wKey.wasPressedThisFrame) { boat.StepTelegraph(1); FlashTelegraph(); }
+            if (boat.EngineOn && kb.sKey.wasPressedThisFrame) { boat.StepTelegraph(-1); FlashTelegraph(); }
 
-            bool horn = kb.spaceKey.isPressed;
-            if (horn != hornHeld)
+            float steer = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
+            if (steer != 0f)
             {
-                hornHeld = horn;
-                boat.SetHorn(horn);
-                if (horn) DashButton.FlashButton(DashAction.Horn);
+                barreAuClavier = true;
+                boat.SteerInput(steer);
+                DashButton.FlashButton(steer < 0f ? DashAction.SteerPort : DashAction.SteerStarboard);
             }
-
-            if (kb.lKey.wasPressedThisFrame) DashButton.Execute(DashAction.Lights);
-            if (kb.pKey.wasPressedThisFrame) DashButton.Execute(DashAction.Autopilot);
-            if (kb.bKey.wasPressedThisFrame) DashButton.Execute(DashAction.Emergency);
-            if (kb.cKey.wasPressedThisFrame) DashButton.Execute(DashAction.CameraNext);
-            if (kb.gKey.wasPressedThisFrame) DashButton.Execute(DashAction.DemoMode);
+            else if (barreAuClavier)
+            {
+                barreAuClavier = false;
+                boat.CenterWheel();
+            }
         }
 
         void FlashTelegraph()

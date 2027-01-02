@@ -28,6 +28,21 @@ namespace OceanExplorer
         float watchTimer;
         float scanPhase;
 
+        [Tooltip("Secondes minimum entre deux alertes, quelle que soit l'alerte.")]
+        public float pauseEntreAlertes = 40f;
+        float derniereAlerte = -100f;
+        float tempsCoince;
+
+        // Alerte calme : jamais par-dessus une autre phrase, et jamais deux de suite
+        bool Alerte(string id)
+        {
+            var v = VoiceSystem.Instance;
+            if (v == null || v.Busy || Time.time - derniereAlerte < pauseEntreAlertes) return false;
+            if (!v.Say(id, 2)) return false;
+            derniereAlerte = Time.time;
+            return true;
+        }
+
         static readonly int TalkingParam = Animator.StringToHash("Talking");
         static readonly int PointParam = Animator.StringToHash("Point");
 
@@ -43,13 +58,11 @@ namespace OceanExplorer
         void OnEnable()
         {
             SimEvents.Impact += OnImpact;
-            SimEvents.ZoneEntered += OnZoneEntered;
         }
 
         void OnDisable()
         {
             SimEvents.Impact -= OnImpact;
-            SimEvents.ZoneEntered -= OnZoneEntered;
             if (Instance == this) Instance = null;
         }
 
@@ -63,74 +76,44 @@ namespace OceanExplorer
             pointTimer = seconds;
         }
 
+        /// <summary>Navigation warnings make sense only once the boat is under way, not during the preparation at the pier.</summary>
+        bool UnderWay => boat != null && (boat.EngineOn || boat.SpeedKnots > 1f);
+
         void OnImpact(ImpactInfo info)
         {
-            var v = VoiceSystem.Instance;
-            if (v == null || !MissionActive) return;
-            if (damage != null && damage.Sunk) return;
-            if (v.Say(info.severe ? "sup_collision_severe" : "sup_collision", 5, true, 0f, 6f))
-                v.Say("drv_sorry", 4, false, 0.2f, 10f);
-        }
-
-        void OnZoneEntered(NavigationZone z)
-        {
-            var v = VoiceSystem.Instance;
-            if (v == null || !MissionActive) return;
-            if (z.type == ZoneType.Harbour && boat != null && boat.SpeedKnots > z.speedLimitKnots)
-                v.Say("sup_speed_limit", 3, false, 0f, 30f);
+            if (MissionActive && UnderWay) Alerte(info.severe ? "sup_collision_severe" : "sup_collision");
         }
 
         void Update()
         {
-            if (boat == null || !MissionActive) return;
+            if (boat == null || !MissionActive || !UnderWay) return;
             watchTimer -= Time.deltaTime;
             if (watchTimer > 0f) return;
             watchTimer = 0.5f;
-            var v = VoiceSystem.Instance;
-            if (v == null) return;
             float kn = boat.SpeedKnots;
+            var ordre = MissionManager.Instance != null ? MissionManager.Instance.Current : null;
+            bool accostage = ordre != null && ordre.type == StepType.Docked;
 
-            // Obstacle straight ahead
-            float range = 18f + kn * 3.2f;
+            // Obstacle straight ahead (not when docking: the pier is the destination)
+            float range = 5f + kn * 2.2f;
             Vector3 origin = boat.transform.position + Vector3.up * 0.8f + boat.transform.forward * 5.5f;
             Vector3 fwd = Vector3.ProjectOnPlane(boat.transform.forward, Vector3.up).normalized;
-            if (kn > 3f && Physics.SphereCast(origin, 2f, fwd, out var hit, range, obstacleMask, QueryTriggerInteraction.Ignore)
+            if (!accostage && kn > 5f && Physics.SphereCast(origin, 2f, fwd, out var hit, range, obstacleMask, QueryTriggerInteraction.Ignore)
                 && (hit.rigidbody == null || hit.rigidbody != boat.Body))
             {
-                if (v.Say("sup_obstacle", 4, true, 0f, 10f)) PointAt(hit.point, 3f);
+                if (Alerte("sup_obstacle")) PointAt(hit.point, 3f);
             }
 
-            // Shallow water (depth sounder)
-            if (boat.DepthUnderBoat < 3.2f && kn > 2f && !(damage != null && damage.Grounded))
-            {
-                if (v.Say("sup_shallow", 3, false, 0f, 25f)) v.Say("drv_shallow", 2, false, 0.2f, 25f);
-            }
-
-            if (damage != null && damage.Grounded) v.Say("sup_grounded", 4, true, 0f, 15f);
+            // Coince depuis plus de 4 secondes : un conseil, pas un cri
+            tempsCoince = damage != null && damage.Grounded ? tempsCoince + 0.5f : 0f;
+            if (tempsCoince > 4f) Alerte("sup_grounded");
 
             // Speeding inside a regulated zone
             foreach (var z in NavigationZone.All)
             {
-                if (z.PlayerInside && z.OverSpeed && z.OverSpeedTime > 2f)
+                if (z.PlayerInside && z.OverSpeed && z.OverSpeedTime > 4f)
                 {
-                    v.Say("sup_too_fast", 3, false, 0f, 15f);
-                    break;
-                }
-            }
-
-            // Traffic: closest vessel approaching within 150 m
-            foreach (var t in RadarTarget.All)
-            {
-                if (t == null || t.kind != RadarTargetKind.Vessel) continue;
-                Vector3 rel = t.transform.position - boat.transform.position;
-                rel.y = 0f;
-                if (rel.magnitude < 150f && Vector3.Dot(rel.normalized, fwd) > 0.3f)
-                {
-                    if (v.Say("sup_traffic", 2, false, 0f, 60f))
-                    {
-                        PointAt(t.transform.position, 3f);
-                        v.Say("drv_traffic", 1, false, 0.2f, 60f);
-                    }
+                    Alerte("sup_too_fast");
                     break;
                 }
             }

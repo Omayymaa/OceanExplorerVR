@@ -15,6 +15,9 @@ namespace OceanExplorer
         public float groundingDamagePerSecond = 1.5f;
         public ParticleSystem impactSpray;
 
+        [Tooltip("La coque ne descend jamais plus bas : un choc fait perdre des points, mais la mission continue.")]
+        public float coqueMinimum = 25f;
+
         public float Hull { get; private set; } = 100f;
         public bool Grounded { get; private set; }
         public bool Sunk => Hull <= 0f;
@@ -27,20 +30,24 @@ namespace OceanExplorer
         // gérer une nouvelle collision
         void OnCollisionEnter(Collision c)
         {
+            // Un petit objet tenu ou lache dans la cabine n'abime pas la coque
+            if (c.collider.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>() != null) return;
             float speed = c.relativeVelocity.magnitude;
             var obstacle = c.collider.GetComponentInParent<Obstacle>();
             float hardness = obstacle != null ? obstacle.hardness : (c.collider is TerrainCollider ? 1.1f : 0.8f);
             Vector3 point = c.contactCount > 0 ? c.GetContact(0).point : transform.position;
 
-            if (speed < minImpactSpeed || Time.time - lastImpactTime < 0.35f)
+            // Frotter le quai en partant ou en arrivant est normal : ni degat, ni point perdu, ni alerte
+            float seuil = Mathf.Max(minImpactSpeed, 2.5f);
+            if (speed < seuil || Time.time - lastImpactTime < 0.35f)
             {
                 if (speed > 0.3f) BoatAudio.Instance?.PlayScrape(point, speed);
                 return;
             }
             lastImpactTime = Time.time;
 
-            float damage = Mathf.Max(0f, speed - minImpactSpeed) * damagePerMs * hardness;
-            Hull = Mathf.Max(0f, Hull - damage);
+            float damage = Mathf.Max(0f, speed - seuil) * damagePerMs * hardness;
+            Hull = Mathf.Max(Mathf.Min(coqueMinimum, Hull), Hull - damage);
             string name = obstacle != null ? obstacle.displayName : (c.collider is TerrainCollider ? "le rivage" : c.collider.name);
             var info = new ImpactInfo
             {
@@ -70,7 +77,7 @@ namespace OceanExplorer
             groundContactTimer = 0.25f;
             var rb = GetComponent<Rigidbody>();
             float speed = rb.linearVelocity.magnitude;
-            if (speed > 0.4f) Hull = Mathf.Max(0f, Hull - groundingDamagePerSecond * speed * 0.3f * Time.fixedDeltaTime);
+            if (speed > 0.4f) Hull = Mathf.Max(Mathf.Min(coqueMinimum, Hull), Hull - groundingDamagePerSecond * speed * 0.3f * Time.fixedDeltaTime);
         }
 
         //  Détermine si le bateau est toujours considéré comme échoué et Déclenche une notification lorsqu'un nouvel échouage est détecté.

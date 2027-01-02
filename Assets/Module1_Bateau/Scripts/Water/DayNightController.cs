@@ -100,8 +100,6 @@ namespace OceanExplorer
 
         void Update()
         {
-            var kb = Keyboard.current;
-            if (kb != null && kb.nKey.wasPressedThisFrame && Time.timeScale > 0f) Toggle();
             if (Mathf.Approximately(blend, target)) return;
             blend = Mathf.MoveTowards(blend, target, Time.unscaledDeltaTime / Mathf.Max(0.1f, transitionSeconds));
             Apply(Mathf.SmoothStep(0f, 1f, blend));

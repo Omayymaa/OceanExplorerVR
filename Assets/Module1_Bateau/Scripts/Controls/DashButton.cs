@@ -37,21 +37,9 @@ namespace OceanExplorer
                 switch (action)
                 {
                     case DashAction.EngineToggle: return KeyName("e");
-                    case DashAction.Horn: return "Espace";
-                    case DashAction.Lights: return KeyName("l");
-                    case DashAction.Autopilot: return KeyName("p");
-                    case DashAction.Emergency: return KeyName("b");
-                    case DashAction.TelegraphAstern: return "1";
-                    case DashAction.TelegraphStop: return "2";
-                    case DashAction.TelegraphSlow: return "3";
-                    case DashAction.TelegraphHalf: return "4";
-                    case DashAction.TelegraphFull: return "5";
-                    case DashAction.SteerPort: return KeyName("a") + " / ←";
-                    case DashAction.SteerCenter: return KeyName("x");
-                    case DashAction.SteerStarboard: return KeyName("d") + " / →";
-                    case DashAction.CameraNext: return KeyName("c");
-                    case DashAction.DayNight: return KeyName("n");
-                    case DashAction.DemoMode: return KeyName("g");
+                    case DashAction.TelegraphStop: return KeyName("b");
+                    case DashAction.SteerPort: return KeyName("a");
+                    case DashAction.SteerStarboard: return KeyName("d");
                 }
                 return "";
             }

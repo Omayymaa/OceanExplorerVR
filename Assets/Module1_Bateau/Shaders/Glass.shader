@@ -39,7 +39,7 @@ Shader "OceanExplorer/Glass"
                 float _Dirt;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -47,11 +47,14 @@ Shader "OceanExplorer/Glass"
                 float3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 float fog : TEXCOORD3;
+                UNITY_VERTEX_OUTPUT_STEREO
             };
 
             Varyings vert(Attributes v)
             {
-                Varyings o;
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
@@ -62,6 +65,7 @@ Shader "OceanExplorer/Glass"
 
             half4 frag(Varyings i, bool isFront : SV_IsFrontFace) : SV_Target
             {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 N = normalize(i.normalWS) * (isFront ? 1.0 : -1.0);
                 float3 V = normalize(_WorldSpaceCameraPos - i.positionWS);
                 float NdotV = saturate(dot(N, V));

@@ -18,8 +18,8 @@ namespace OceanExplorer
         public AudioSource driverSource;
         public float gapBetweenLines = 0.3f;
         [Range(0f, 1f)] public float volume = 1f;
-        [Tooltip("The VR user plays the pilot: her lines are refused (no audio, no subtitle, no queue time).")]
-        public bool muteDriver;
+        [Tooltip("Le pilote est le joueur : il ne parle pas a sa place. Cocher pour rendre sa voix au personnage.")]
+        public bool driverSpeaks = false;
 
         public VoiceLine Current { get; private set; }
         public bool Busy => Current != null || queue.Count > 0;
@@ -60,7 +60,7 @@ namespace OceanExplorer
                 Debug.LogWarning($"[Voice] Unknown line '{id}'");
                 return false;
             }
-            if (muteDriver && line.speaker == Speaker.Driver) return false;
+            if (line.speaker == Speaker.Driver && !driverSpeaks) return false;
             if (cooldown > 0f && lastPlayed.TryGetValue(id, out float t) && Time.time - t < cooldown) return false;
             foreach (var q in queue)
                 if (q.line == line) return false;
@@ -79,6 +79,9 @@ namespace OceanExplorer
         public bool IsSpeaking(Speaker s) => Current != null && Current.speaker == s;
 
         public void ClearQueue() => queue.Clear();
+
+        /// <summary>Removes waiting lines that are out of date (order already executed).</summary>
+        public void Cancel(params string[] ids) => queue.RemoveAll(r => Array.IndexOf(ids, r.line.id) >= 0);
 
         public void StopAll()
         {

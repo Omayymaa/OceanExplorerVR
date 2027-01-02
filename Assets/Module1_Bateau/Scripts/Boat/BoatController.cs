@@ -77,6 +77,8 @@ namespace OceanExplorer
         public bool Autopilot { get; private set; }
         public float AutopilotHeading { get; private set; }
         public bool ControlsLocked { get; set; }
+        /// <summary>Si non vide, le moteur refuse de demarrer et affiche ce message (materiel non range).</summary>
+        public string StartBlockReason { get; set; }
         public float DepthUnderBoat { get; private set; } = 99f;
         public bool PropellerInWater { get; private set; } = true;
 
@@ -169,9 +171,10 @@ namespace OceanExplorer
             if (ControlsLocked || EngineOn || EngineStarting) return;
             ControlUsed?.Invoke(BoatControl.Engine);
             if (Fuel01 <= 0f) { Refused?.Invoke("Réservoir vide !"); return; }
+            if (!string.IsNullOrEmpty(StartBlockReason)) { Refused?.Invoke(StartBlockReason); return; }
             if (Mathf.Abs(Throttle) > 0.05f)
             {
-                Refused?.Invoke("Mettez la manette sur STOP (neutre) avant de démarrer.");
+                Refused?.Invoke("Mets d'abord le levier sur STOP : bouton B, ou touche B");
                 return;
             }
             EngineStarting = true;

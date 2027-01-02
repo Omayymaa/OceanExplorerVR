@@ -34,7 +34,7 @@ Shader "OceanExplorer/Ocean"
             ZWrite On
             ZTest LEqual
             Cull Off
-            Blend Off
+            Blend One SrcAlpha   // VR : le fond marin passe par transparence, sans copie de l'ecran (Opaque Texture)
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -47,7 +47,6 @@ Shader "OceanExplorer/Ocean"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "OceanCommon.hlsl"
 
             TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
@@ -75,7 +74,7 @@ Shader "OceanExplorer/Ocean"
 
             struct Attributes
             {
-                float4 positionOS : POSITION;
+                float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
@@ -84,11 +83,14 @@ Shader "OceanExplorer/Ocean"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS   : TEXCOORD1;
                 float2 waveData   : TEXCOORD2; // x = normalised height, y = fog factor
+                UNITY_VERTEX_OUTPUT_STEREO
             };
 
             Varyings vert(Attributes v)
             {
-                Varyings o;
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
                 float dist = distance(posWS.xz, _WorldSpaceCameraPos.xz);
                 float calm = OceanCalmFactor(posWS.xz);
@@ -114,6 +116,7 @@ Shader "OceanExplorer/Ocean"
 
             half4 frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 posWS = i.positionWS;
                 float3 camToPos = posWS - _WorldSpaceCameraPos;
                 float dist = length(camToPos);
@@ -159,14 +162,8 @@ Shader "OceanExplorer/Ocean"
                 float sceneEye = LinearEyeDepth(SampleSceneDepth(suv), _ZBufferParams);
                 float thickness = max(sceneEye - surfEye, 0.0);
 
-                float2 offs = N.xz * _RefractionStrength * saturate(thickness * 0.4) / max(1.0, surfEye * 0.05);
-                float2 ruv = suv + offs;
-                float rEye = LinearEyeDepth(SampleSceneDepth(ruv), _ZBufferParams);
-                if (rEye < surfEye) { ruv = suv; rEye = sceneEye; }
-                float rThick = max(rEye - surfEye, 0.0);
                 // Convert view-ray thickness to an approximate vertical depth
-                float vertical = rThick * saturate(V.y + 0.15);
-                float3 sceneCol = SampleSceneColor(ruv);
+                float vertical = thickness * saturate(V.y + 0.15);
 
                 float depthFactor = 1.0 - exp(-vertical / max(_DepthFade, 0.01));
                 float3 waterCol = lerp(_ShallowColor.rgb, _DeepColor.rgb, depthFactor);
@@ -184,7 +181,8 @@ Shader "OceanExplorer/Ocean"
 
                 // Transmit what is under the surface in shallow water
                 float transmittance = exp(-vertical / max(_Clarity, 0.01));
-                float3 underwater = lerp(body, sceneCol * lerp(float3(1, 1, 1), _ShallowColor.rgb * 1.6, 0.55), transmittance * 0.9);
+                float seabed = transmittance * 0.9;                 // part du fond marin visible
+                float3 underwater = body * (1.0 - seabed);
 
                 // ---------------- sun specular (GGX)
                 float3 H = normalize(L + V);
@@ -215,7 +213,11 @@ Shader "OceanExplorer/Ocean"
                 float3 foamLit = _FoamColor.rgb * (lightCol * (NdotL * 0.6 + 0.3) * lerp(0.6, 1.0, shadow) + ambient * 0.8);
                 col = lerp(col, foamLit, foam);
                 col = MixFog(col, i.waveData.y);
-                return half4(col, 1.0);
+                float through = seabed * (1.0 - fresnel) * (1.0 - foam) * dot(lerp(float3(1, 1, 1), _ShallowColor.rgb * 1.6, 0.55), 0.3333);
+                #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                through *= ComputeFogIntensity(i.waveData.y);
+                #endif
+                return half4(col, saturate(through));
             }
             ENDHLSL
         }

@@ -72,6 +72,7 @@ namespace OceanExplorer
                 Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
                 if (Physics.Raycast(ray, out info, maxDistance, interactableMask, QueryTriggerInteraction.Collide))
                     hit = info.collider.GetComponentInParent<Interactable>();
+                if (hit != null && !hit.enabled) hit = null;   // bouton inactif
             }
             SetHovered(hit);
 

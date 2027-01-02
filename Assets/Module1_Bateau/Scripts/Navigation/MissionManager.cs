@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace OceanExplorer
 {
-    public enum StepType { EngineOn, LightsOn, Telegraph, TurnStarboard, TurnPort, WheelCentered, Heading, ReachCheckpoint, Horn, Docked }
+    public enum StepType { EngineOn, LightsOn, Telegraph, TurnStarboard, TurnPort, WheelCentered, Heading, ReachCheckpoint, Horn, Docked, Condition }
 
     [Serializable]
     public class MissionStep
@@ -15,6 +15,7 @@ namespace OceanExplorer
         public StepType type;
         public Telegraph telegraph;
         public string checkpointId;
+        [Tooltip("Pour StepType.Condition : nom de la condition verifiee (lieu du joueur, socket rempli...)")] public string conditionId;
         public float value;
         [Tooltip("Supervisor order (voice line id)")] public string orderLine;
         [Tooltip("Driver read-back (voice line id)")] public string ackLine;
@@ -30,6 +31,9 @@ namespace OceanExplorer
     public class MissionManager : MonoBehaviour
     {
         public static MissionManager Instance { get; private set; }
+
+        /// <summary>Conditions fournies par les scripts XR (joueur a bord, socket rempli...). Absente = etape validee.</summary>
+        public static readonly Dictionary<string, Func<bool>> Conditions = new Dictionary<string, Func<bool>>();
 
         public string missionName = "Patrouille du phare";
         public BoatController boat;
@@ -58,14 +62,19 @@ namespace OceanExplorer
         bool hornUsed;
         float remindTimer;
         float minDistance;
+        float dernierProgres;
+        Vector3 dernierBut;
         float engineOffTimer;
         float groundTimer;
+        float stepTime;
 
         void Awake()
         {
             Instance = this;
             // Le parcours est défini dans le code : la liste sérialisée dans la scène (ancienne version) est ignorée.
             steps = DefaultSteps();
+            gameObject.AddComponent<GuideObjectif>();   // fleche au-dessus de l'objectif
+            if (boat != null) boat.gameObject.AddComponent<AideConduite>();   // virage plus facile, port, obstacles
         }
 
         void OnDestroy()
@@ -93,14 +102,22 @@ namespace OceanExplorer
 
         public static List<MissionStep> DefaultSteps() => new List<MissionStep>
         {
-            new MissionStep { title = "Démarre le moteur", objective = "Appuie sur le bouton MOTEUR (touche E)", type = StepType.EngineOn, orderLine = "sup_start_engine", ackLine = "drv_ack", doneLine = "drv_engine", remindAfter = 25f },
-            new MissionStep { title = "Sors du port", objective = "Avance doucement et passe entre la bouée rouge et la bouée verte", type = StepType.ReachCheckpoint, checkpointId = "cp_harbour_gate", orderLine = "sup_exit_harbour", ackLine = "drv_ack", doneLine = "sup_checkpoint", remindAfter = 40f },
-            new MissionStep { title = "Va à la réserve marine", objective = "Suis la flèche jusqu'aux bouées jaunes de la réserve", type = StepType.ReachCheckpoint, checkpointId = "cp_reserve_gate", orderLine = "sup_reserve_gate", ackLine = "drv_ack", doneLine = "sup_good", remindAfter = 45f },
-            new MissionStep { title = "Va vers le phare", objective = "Suis la flèche et passe à gauche du phare", type = StepType.ReachCheckpoint, checkpointId = "cp_lighthouse_w", orderLine = "sup_lighthouse", ackLine = "drv_ack", doneLine = "sup_checkpoint", remindAfter = 45f },
-            new MissionStep { title = "Retourne vers le port", objective = "Fais demi-tour et suis la flèche", type = StepType.ReachCheckpoint, checkpointId = "cp_approach", orderLine = "sup_return", ackLine = "drv_ack", remindAfter = 50f },
-            new MissionStep { title = "Rentre dans le port", objective = "Ralentis et repasse entre les deux bouées", type = StepType.ReachCheckpoint, checkpointId = "cp_harbour_gate", orderLine = "sup_harbour_entry", ackLine = "drv_ack", remindAfter = 40f },
-            new MissionStep { title = "Arrête-toi au ponton", objective = "Approche du ponton et mets la manette sur STOP", type = StepType.Docked, orderLine = "sup_dock", ackLine = "drv_ack", doneLine = "drv_docked", remindAfter = 40f },
+            // Preparation : le superviseur guide le joueur du ponton jusqu'au poste de pilotage
+            Ordre("Monte à bord", "Vise le tapis bleu du bateau. Pousse le stick droit en avant (touche I), puis relâche", "a_bord", "sup_monte"),
+            Ordre("Entre dans la cabine", "Marche jusqu'à la porte : stick gauche, ou touches Z Q S D", "en_cabine", "sup_cabine", "sup_intro"),
+            Ordre("Range la trousse de secours", "Approche-toi de la banquette, prends-la, puis lâche-la quand le carré rouge devient vert", "Socket_Trousse", "sup_trousse"),
+            Ordre("Pose la radio sur sa base", "Approche-toi de la banquette, prends-la, puis lâche-la quand le carré orange devient vert", "Socket_Radio", "sup_radio"),
+            Ordre("Mets la clé dans le contact", "Prends-la, va au tableau de bord et lâche-la quand le carré bleu devient vert", "Socket_Cle", "sup_cle"),
+            // Navigation
+            new MissionStep { title = "Démarre le moteur", objective = "Devant le volant : appuie sur A, ou touche E", type = StepType.EngineOn, orderLine = "sup_start_engine", ackLine = "drv_ack", doneLine = "drv_engine", remindAfter = 25f },
+            new MissionStep { title = "Sors du port", objective = "Suis la flèche. Avance et tourne : stick gauche, ou touches Z Q S D", type = StepType.ReachCheckpoint, checkpointId = "cp_harbour_gate", orderLine = "sup_exit_harbour", ackLine = "drv_ack", doneLine = "sup_checkpoint", remindAfter = 40f },
+            new MissionStep { title = "Avance en mer", objective = "Suis la flèche", type = StepType.ReachCheckpoint, checkpointId = "cp_large", orderLine = "sup_large", ackLine = "drv_ack", doneLine = "sup_good", remindAfter = 45f },
+            new MissionStep { title = "Rentre au port", objective = "Fais demi-tour et suis la flèche", type = StepType.ReachCheckpoint, checkpointId = "cp_harbour_gate", orderLine = "sup_return", ackLine = "drv_ack", remindAfter = 50f },
+            new MissionStep { title = "Arrête-toi au quai", objective = "Suis la flèche, puis STOP : bouton B, ou touche B", type = StepType.Docked, orderLine = "sup_dock", ackLine = "drv_ack", doneLine = "drv_docked", remindAfter = 45f },
         };
+
+        static MissionStep Ordre(string titre, string objectif, string condition, string voix, string fin = null) =>
+            new MissionStep { title = titre, objective = objectif, type = StepType.Condition, conditionId = condition, orderLine = voix, doneLine = fin, remindAfter = 40f };
 
         public Checkpoint CurrentCheckpoint
         {
@@ -119,8 +136,8 @@ namespace OceanExplorer
             {
                 var s = Current;
                 if (s == null) return null;
-                if (s.type == StepType.ReachCheckpoint && CurrentCheckpoint != null) return CurrentCheckpoint.transform.position;
-                if (s.type == StepType.Docked && dockZone != null) return dockZone.transform.position;
+                if (s.type == StepType.ReachCheckpoint && CurrentCheckpoint != null) return GuideObjectif.PointSuivant(boat, CurrentCheckpoint.transform.position);
+                if (s.type == StepType.Docked && dockZone != null) return GuideObjectif.PointSuivant(boat, dockZone.transform.position);
                 return null;
             }
         }
@@ -176,13 +193,19 @@ namespace OceanExplorer
             Collisions = 0;
             CurrentIndex = -1;
             var voice = VoiceSystem.Instance;
-            voice?.Say("sup_intro", 3);
-            voice?.Say("drv_ready", 2, false, 0.2f);
-            float wait = 0f;
-            while (voice != null && voice.Busy && wait < 20f) { wait += Time.deltaTime; yield return null; }
-
+            // Si le joueur part du ponton, le mot de bienvenue est dit a son arrivee dans la cabine
+            if (steps.Count == 0 || steps[0].type != StepType.Condition)
+            {
+                voice?.Say("sup_intro", 3);
+                voice?.Say("drv_ready", 2, false, 0.2f);
+            }
             for (int i = 0; i < steps.Count; i++)
             {
+                // Le superviseur finit sa phrase avant de donner l'ordre suivant : voix et tablette restent ensemble
+                yield return WaitForVoice(20f);
+                if (Failed) yield break;
+                // Deja fait en avance (objet range pendant que le superviseur parlait) : pas d'ordre inutile
+                if (AlreadyDone(steps[i])) { CurrentIndex = i; StepCompleted?.Invoke(steps[i], i); continue; }
                 StartStep(i);
                 // Small grace period so the order is heard before the check
                 yield return new WaitForSeconds(0.3f);
@@ -192,14 +215,23 @@ namespace OceanExplorer
                     Supervise(steps[i]);
                     yield return null;
                 }
+                voice?.Cancel(steps[i].orderLine, steps[i].ackLine, "sup_repeat", "sup_wrong_way", "sup_engine_off");
                 StepCompleted?.Invoke(steps[i], i);
                 if (!string.IsNullOrEmpty(steps[i].doneLine)) voice?.Say(steps[i].doneLine, 2);
                 BoatAudio.Instance?.PlayUi(ProceduralAudio.Chime(), 0.4f);
                 yield return new WaitForSeconds(0.8f);
-                while (voice != null && voice.QueueCount > 0) yield return null;
             }
-            Finish(true);
+            yield return WaitForVoice(10f);
+            if (!Failed) Finish(true);
         }
+
+        static IEnumerator WaitForVoice(float max)
+        {
+            var voice = VoiceSystem.Instance;
+            for (float t = 0f; voice != null && voice.Busy && t < max; t += Time.deltaTime) yield return null;
+        }
+
+        bool AlreadyDone(MissionStep s) => (s.type == StepType.Condition || s.type == StepType.EngineOn) && IsDone(s);
 
         void StartStep(int i)
         {
@@ -210,6 +242,8 @@ namespace OceanExplorer
             hornUsed = false;
             remindTimer = s.remindAfter;
             minDistance = float.MaxValue;
+            dernierProgres = float.MaxValue;
+            stepTime = 0f;
             var voice = VoiceSystem.Instance;
             if (voice != null)
             {
@@ -233,8 +267,9 @@ namespace OceanExplorer
                 case StepType.Heading: return Mathf.Abs(Mathf.DeltaAngle(boat.HeadingDeg, s.value)) < 12f;
                 case StepType.ReachCheckpoint: return checkpointHit;
                 case StepType.Horn: return hornUsed;
+                case StepType.Condition: return !Conditions.TryGetValue(s.conditionId ?? "", out var remplie) || remplie();
                 case StepType.Docked:
-                    return dockZone != null && dockZone.PlayerInside && boat.SpeedKnots < 1.2f && boat.TelegraphSetting == Telegraph.Stop;
+                    return dockZone != null && dockZone.PlayerInside && boat.SpeedKnots < 2.5f && boat.TelegraphSetting == Telegraph.Stop;
             }
             return true;
         }
@@ -247,14 +282,13 @@ namespace OceanExplorer
             if (remindTimer <= 0f)
             {
                 remindTimer = s.remindAfter * 1.3f;
-                voice.Say("sup_repeat", 2);
-                voice.Say(s.orderLine, 2, false, 0.1f);
+                voice.Say(s.orderLine, 2);
             }
 
             bool needsEngine = s.type == StepType.ReachCheckpoint || s.type == StepType.Docked || s.type == StepType.Telegraph ||
                                s.type == StepType.TurnPort || s.type == StepType.TurnStarboard;
             engineOffTimer = needsEngine && !boat.EngineOn && !boat.EngineStarting ? engineOffTimer + Time.deltaTime : 0f;
-            if (engineOffTimer > 4f) voice.Say("sup_engine_off", 3, false, 0f, 20f);
+            if (engineOffTimer > 8f) voice.Say("sup_engine_off", 3, false, 0f, 40f);
 
             var target = TargetPosition;
             if (target.HasValue)
@@ -262,10 +296,16 @@ namespace OceanExplorer
                 Vector3 d = target.Value - boat.transform.position;
                 d.y = 0f;
                 float dist = d.magnitude;
-                minDistance = Mathf.Min(minDistance, dist);
+                // La fleche vient de changer de place : on recommence la comparaison
+                if (target.Value != dernierBut) { dernierBut = target.Value; minDistance = dernierProgres = float.MaxValue; }
+                // Le temps de faire demi-tour apres un nouvel ordre, avant de dire "tu t'eloignes"
+                stepTime += Time.deltaTime;
+                // Le joueur avance vers l'objectif : inutile de lui repeter l'ordre
+                if (dist < dernierProgres - 5f) { dernierProgres = dist; remindTimer = Mathf.Max(remindTimer, s.remindAfter); }
+                minDistance = stepTime < 25f ? dist : Mathf.Min(minDistance, dist);
                 if (dist > minDistance + 40f && boat.SpeedKnots > 2f)
                 {
-                    if (voice.Say("sup_wrong_way", 2, false, 0f, 30f)) minDistance = dist;
+                    if (voice.Say("sup_wrong_way", 2, false, 0f, 60f)) minDistance = dist;
                 }
             }
         }

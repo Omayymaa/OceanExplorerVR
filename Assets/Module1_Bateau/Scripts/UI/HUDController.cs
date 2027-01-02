@@ -235,7 +235,7 @@ namespace OceanExplorer
             var body = UIKit.Text(card, "Body",
                 "Vous êtes aux commandes de la vedette <b>Explorer</b>. Dans la cabine, le <color=#FFC84D><b>capitaine</b></color> (superviseur) donne les ordres " +
                 "et le <color=#40D0FF><b>pilote</b></color> (conducteur) les répète et les exécute avec le tableau de bord.\n\n" +
-                "Mission en 7 étapes : sortir du port, entrer dans la réserve marine, passer le phare puis revenir accoster au ponton, " +
+                "Mission en 13 étapes : monter à bord, préparer le bateau, sortir du port, entrer dans la réserve marine, passer le phare puis revenir accoster au ponton, " +
                 "en respectant les limites de vitesse et sans toucher les obstacles.",
                 22, UIKit.TextDim, TextAlignmentOptions.TopLeft);
             body.rectTransform.Stretch(56, 50, 250, 250);

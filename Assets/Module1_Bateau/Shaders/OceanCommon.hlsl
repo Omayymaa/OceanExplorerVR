@@ -127,11 +127,11 @@ float4 OceanClouds(float3 dir, bool highQuality)
     if (dir.y <= 0.0) return float4(0, 0, 0, 0);
     float3 sunDir = normalize(_OceanSunDir.xyz);
     float2 uv = dir.xz / (dir.y + 0.12) * _CloudScale + _OceanTime * float2(0.0035, 0.0018);
-    float n = highQuality ? OceanFbm6(uv) : OceanFbm3(uv);
+    float n = highQuality ? OceanFbm3(uv) + 0.055 : OceanFbm3(uv);   // VR : 3 octaves au lieu de 6 ; +0.055 garde la meme quantite de nuages
     float coverage = saturate(_CloudCoverage);
     float density = saturate((n - (1.0 - coverage)) / max(0.22, 0.5 * (1.0 - coverage) + 0.05)) * _CloudDensity;
     // Fake self-shadowing: sample towards the sun
-    float n2 = highQuality ? OceanFbm6(uv + sunDir.xz * 0.06) : OceanFbm3(uv + sunDir.xz * 0.06);
+    float n2 = highQuality ? OceanFbm3(uv + sunDir.xz * 0.06) + 0.055 : OceanFbm3(uv + sunDir.xz * 0.06);
     float shade = saturate(0.55 + (n - n2) * 4.0);
     float sd = saturate(dot(dir, sunDir));
     float3 lit = _OceanSunColor.rgb * 0.30 + _SkyZenithColor.rgb * 0.55;
